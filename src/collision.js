@@ -75,8 +75,10 @@ export function resolvePlayerObstacleCollisions(player, structures = [], resourc
   }
 
   for (const node of resources) {
-    if (!node.available || node.type !== 'wood' || node.isFlotsam) continue;
-    const res = resolveCirclePushOut(x, y, player.radius, node.x, node.y, 11);
+    if (!node.available || node.isFlotsam) continue;
+    if (node.type !== 'wood' && node.type !== 'stone') continue;
+    const obsRadius = node.type === 'stone' ? 12 : 11;
+    const res = resolveCirclePushOut(x, y, player.radius, node.x, node.y, obsRadius);
     if (res.collided) {
       x = res.x;
       y = res.y;

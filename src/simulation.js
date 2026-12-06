@@ -69,9 +69,9 @@ export class GameSimulation {
       distanceMoved: 0
     };
 
-    this.inventory = { ...this.config.startingInventory };
+    this.inventory = { stone: 0, ...this.config.startingInventory };
     this.stats = {
-      collected: { wood: 0, food: 0, water: 0 },
+      collected: { wood: 0, stone: 0, food: 0, water: 0 },
       structuresBuilt: 0,
       repairs: 0,
       damageTaken: 0,
@@ -169,6 +169,20 @@ export class GameSimulation {
         x: pos.x,
         y: pos.y,
         radius: 22,
+        available: true,
+        respawnTimer: 0,
+        isFlotsam: false
+      });
+    }
+
+    for (let i = 0; i < (resCfg.stoneNodes || 0); i++) {
+      const pos = this._randomPointOnRing(0.26, 0.82);
+      this.resources.push({
+        id: this._genId('stone'),
+        type: 'stone',
+        x: pos.x,
+        y: pos.y,
+        radius: 20,
         available: true,
         respawnTimer: 0,
         isFlotsam: false
@@ -443,8 +457,8 @@ export class GameSimulation {
     this.stats.collected[node.type] += amount;
     this.player.actionAnimTimer = 0.25;
 
-    const colorMap = { wood: '#fbbf24', food: '#86efac', water: '#67e8f9' };
-    const labelMap = { wood: 'Wood', food: 'Food', water: 'Water' };
+    const colorMap = { wood: '#fbbf24', stone: '#cbd5e1', food: '#86efac', water: '#67e8f9' };
+    const labelMap = { wood: 'Wood', stone: 'Stone', food: 'Food', water: 'Water' };
     this.addFloatingText(
       node.x,
       node.y - 24,
@@ -736,7 +750,7 @@ export class GameSimulation {
         this.timers.flotsam = this.config.resources.flotsamInterval;
         const flotsamCount = this.resources.filter((r) => r.isFlotsam).length;
         if (flotsamCount < 3) {
-          const types = ['wood', 'food', 'water'];
+          const types = ['wood', 'stone', 'food', 'water'];
           const rType = types[Math.floor(this.rng() * types.length)];
           const pos = this._randomPointOnRing(0.62, 0.85);
           this.resources.push({
@@ -813,7 +827,12 @@ export class GameSimulation {
     if (steps.length === 0) return '';
     if (this.levelId === 1) {
       if (this.player.distanceMoved < 55) return steps[0].text;
-      if (this.stats.collected.wood < 4 || this.stats.collected.food < 2 || this.stats.collected.water < 2) {
+      if (
+        this.stats.collected.wood < 4 ||
+        this.stats.collected.stone < 2 ||
+        this.stats.collected.food < 2 ||
+        this.stats.collected.water < 2
+      ) {
         return steps[1].text;
       }
       if (!this.getShelter()) return steps[2].text;
