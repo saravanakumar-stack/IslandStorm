@@ -40,7 +40,7 @@
     <!-- GAMEPLAY SCREEN -->
     <section id="game-screen" class="screen">
       <div class="canvas-stage">
-        <canvas id="game-canvas" width="1200" height="760"></canvas>
+        <canvas id="game-canvas" width="1200" height="760" aria-label="IslandStorm survival island game canvas"></canvas>
         <div id="low-health-vignette" class="low-health-vignette hidden" aria-hidden="true"></div>
 
         <!-- TOP HUD -->
@@ -62,13 +62,13 @@
           </div>
 
           <div class="hud-controls">
-            <button id="btn-pause" class="btn-hud" type="button" title="Pause Game (P / Esc)">⏸ Pause</button>
+            <button id="btn-pause" class="btn-hud" type="button" title="Pause Game (P / Esc)" aria-label="Pause or resume game">⏸ Pause</button>
             <label class="volume-control" title="Master Volume">
               <span aria-hidden="true">🎚</span>
               <input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
             </label>
-            <button id="btn-mute" class="btn-hud" type="button" title="Toggle Audio">🔊 Sound</button>
-            <button id="btn-back-menu" class="btn-hud" type="button">☰ Levels</button>
+            <button id="btn-mute" class="btn-hud" type="button" title="Toggle Audio" aria-label="Mute or unmute audio">🔊 Sound</button>
+            <button id="btn-back-menu" class="btn-hud" type="button" aria-label="Return to level selection">☰ Levels</button>
           </div>
         </div>
 
@@ -95,8 +95,8 @@
             <div class="bar-track"><div id="bar-thirst" class="bar-fill thirst"></div></div>
 
             <div class="consume-actions">
-              <button id="btn-eat" class="btn-mini" type="button">[Q] Eat</button>
-              <button id="btn-drink" class="btn-mini" type="button">[E] Drink</button>
+              <button id="btn-eat" class="btn-mini" type="button" aria-label="Eat food to restore hunger">[Q] Eat</button>
+              <button id="btn-drink" class="btn-mini" type="button" aria-label="Drink water to restore thirst">[E] Drink</button>
             </div>
           </div>
 
@@ -123,9 +123,9 @@
         <aside class="hud-right">
           <div class="panel">
             <h3>Survival Objectives</h3>
-            <ul id="objectives-list" class="objectives-list"></ul>
+            <ul id="objectives-list" class="objectives-list" aria-live="polite"></ul>
           </div>
-          <div id="alerts-feed" class="alerts-feed"></div>
+          <div id="alerts-feed" class="alerts-feed" aria-live="polite" role="status"></div>
         </aside>
 
         <!-- BOTTOM DOCK: BUILD & ACTIONS -->

@@ -1,14 +1,24 @@
 import { WORLD_WIDTH, WORLD_HEIGHT } from '../levels.js';
 
 export function createWeatherPools() {
+  const rainLayer0 = Array.from({ length: 110 }, () => ({
+    x: Math.random() * WORLD_WIDTH,
+    y: Math.random() * WORLD_HEIGHT,
+    len: 9 + Math.random() * 8,
+    speed: 440 + Math.random() * 180,
+    layer: 0
+  }));
+  const rainLayer1 = Array.from({ length: 130 }, () => ({
+    x: Math.random() * WORLD_WIDTH,
+    y: Math.random() * WORLD_HEIGHT,
+    len: 15 + Math.random() * 14,
+    speed: 620 + Math.random() * 260,
+    layer: 1
+  }));
   return {
-    rainDrops: Array.from({ length: 240 }, (_, idx) => ({
-      x: Math.random() * WORLD_WIDTH,
-      y: Math.random() * WORLD_HEIGHT,
-      len: idx < 110 ? 9 + Math.random() * 8 : 15 + Math.random() * 14,
-      speed: idx < 110 ? 440 + Math.random() * 180 : 620 + Math.random() * 260,
-      layer: idx < 110 ? 0 : 1
-    })),
+    rainLayer0,
+    rainLayer1,
+    rainDrops: [...rainLayer0, ...rainLayer1],
     splashes: Array.from({ length: 28 }, () => ({
       x: 200 + Math.random() * 800,
       y: 140 + Math.random() * 480,
@@ -383,19 +393,23 @@ export function drawDynamicLightingAndAtmosphere(ctx, sim, pools, atmo, dt) {
   }
 
   // 5. Two-layer realistic rain + ground splashes (scales with storm progression)
-  const rainCount = Math.floor(pools.rainDrops.length * Math.min(1, sim.weather.rain));
-  if (rainCount > 0) {
+  const rainRatio = Math.min(1, sim.weather.rain);
+  if (rainRatio > 0.01) {
     const climaxRainBoost = sim.weather.isClimax ? 1.25 : 1.0;
     const windOffset = sim.weather.windDirX * (16 + sim.weather.wind * 32);
-    for (const layer of [0, 1]) {
+    const layers = [
+      { arr: pools.rainLayer0, layer: 0, drift: 0.15 },
+      { arr: pools.rainLayer1, layer: 1, drift: 0.26 }
+    ];
+    for (const { arr, layer, drift } of layers) {
+      const count = Math.floor(arr.length * rainRatio);
       const alpha = (layer === 0 ? 0.22 : 0.42) + sim.weather.rain * 0.14;
       ctx.strokeStyle = `rgba(210, 238, 255, ${Math.min(0.65, alpha)})`;
       ctx.lineWidth = layer === 0 ? 1 : 1.5 + sim.weather.rain * 0.5;
       ctx.beginPath();
-      for (let i = 0; i < rainCount; i++) {
-        const d = pools.rainDrops[i];
-        if (d.layer !== layer) continue;
-        d.x = (d.x + windOffset * (layer === 0 ? 0.15 : 0.26) * climaxRainBoost + WORLD_WIDTH) % WORLD_WIDTH;
+      for (let i = 0; i < count; i++) {
+        const d = arr[i];
+        d.x = (d.x + windOffset * drift * climaxRainBoost + WORLD_WIDTH) % WORLD_WIDTH;
         d.y = (d.y + d.speed * climaxRainBoost * Math.max(0.012, dt)) % WORLD_HEIGHT;
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(d.x + windOffset * 0.36, d.y + d.len * (0.85 + sim.weather.rain * 0.35));

@@ -54,8 +54,13 @@ export class InputController {
   }
 
   handleKeyDown(e) {
-    if (PREVENT_DEFAULT_CODES.has(e.code) && this.isGameplayActive()) {
+    const tag = e.target?.tagName;
+    const onInteractiveControl = tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT';
+    if (PREVENT_DEFAULT_CODES.has(e.code) && this.isGameplayActive() && !onInteractiveControl) {
       e.preventDefault?.();
+    }
+    if (onInteractiveControl && e.code === 'Space') {
+      return;
     }
     this.keys.add(e.code);
 

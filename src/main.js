@@ -99,6 +99,8 @@ let previewX = null;
 let previewY = null;
 let prevInvCounts = { wood: -1, stone: -1, food: -1, water: -1 };
 let completedObjectiveIds = new Set();
+let lastObjectivesHtml = '';
+let lastAlertsHtml = '';
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
@@ -275,6 +277,8 @@ function startLevel(levelId, snapshot = null) {
   autoSaveTimer = 0;
   prevInvCounts = { wood: -1, stone: -1, food: -1, water: -1 };
   completedObjectiveIds = new Set();
+  lastObjectivesHtml = '';
+  lastAlertsHtml = '';
   btnPause.textContent = '⏸ Pause';
   input.reset();
 
@@ -456,17 +460,25 @@ function updateHud() {
       }
     }
   }
-  objectivesList.innerHTML = objs
+  const nextObjHtml = objs
     .map((o) => {
       const progressText = o.type === 'survive_time' ? `${o.current}%` : `${o.current}/${o.target}`;
       return `<li class="${o.done ? 'done' : ''}"><span>${o.done ? '✓' : '○'} ${o.label}</span><strong>${progressText}</strong></li>`;
     })
     .join('');
+  if (nextObjHtml !== lastObjectivesHtml) {
+    lastObjectivesHtml = nextObjHtml;
+    objectivesList.innerHTML = nextObjHtml;
+  }
 
-  // Alerts
-  alertsFeed.innerHTML = sim.alerts
+  // Alerts (DOM-diffed)
+  const nextAlertsHtml = sim.alerts
     .map((a) => `<div class="alert-toast ${a.severity}">${a.text}</div>`)
     .join('');
+  if (nextAlertsHtml !== lastAlertsHtml) {
+    lastAlertsHtml = nextAlertsHtml;
+    alertsFeed.innerHTML = nextAlertsHtml;
+  }
 
   // Build dock availability
   const shelterCheck = sim.canBuild('shelter');
