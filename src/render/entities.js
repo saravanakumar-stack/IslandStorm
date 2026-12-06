@@ -331,9 +331,35 @@ export function drawStructuresArtwork(ctx, sim, time) {
     }
 
     if (s.flashTimer > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillStyle = 'rgba(255,255,255,0.48)';
       ctx.beginPath();
       ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Structural damage cracks & smoke wisps when damaged
+    const hpRatio = s.hp / s.maxHp;
+    if (hpRatio < 0.7) {
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-8, -12);
+      ctx.lineTo(-2, -3);
+      ctx.lineTo(-7, 6);
+      if (hpRatio < 0.45) {
+        ctx.moveTo(9, -8);
+        ctx.lineTo(4, 2);
+        ctx.lineTo(10, 10);
+      }
+      ctx.stroke();
+    }
+    if (hpRatio < 0.45) {
+      const smokeY = -26 - ((time * 18) % 18);
+      const smokeX = Math.sin(time * 4 + s.x) * 4;
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+      ctx.beginPath();
+      ctx.arc(smokeX, smokeY, 6, 0, Math.PI * 2);
+      ctx.arc(smokeX - 5, smokeY - 7, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 

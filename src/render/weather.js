@@ -30,6 +30,13 @@ export function createWeatherPools() {
       scale: 0.85 + (i % 3) * 0.35,
       speed: 14 + (i % 4) * 6
     })),
+    windStreaks: Array.from({ length: 24 }, () => ({
+      x: Math.random() * WORLD_WIDTH,
+      y: Math.random() * WORLD_HEIGHT,
+      len: 48 + Math.random() * 68,
+      speed: 360 + Math.random() * 240,
+      alpha: 0.14 + Math.random() * 0.22
+    })),
     confetti: Array.from({ length: 75 }, () => ({
       x: Math.random() * WORLD_WIDTH,
       y: Math.random() * WORLD_HEIGHT,
@@ -42,20 +49,44 @@ export function createWeatherPools() {
 }
 
 export function drawSurgeWaves(ctx, sim, time) {
+  // Flood tide ripples over inundated shoreline when floodRatio > 0
+  if (sim.weather.floodRatio > 0.02) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(186, 230, 253, ${0.18 + Math.sin(time * 3) * 0.06})`;
+    ctx.lineWidth = 2;
+    const shore = sim.getEffectiveShoreRatio();
+    for (let ring = 0; ring < 2; ring++) {
+      const rScale = shore + 0.03 + ring * 0.06 + Math.sin(time * 2.5 + ring) * 0.012;
+      ctx.beginPath();
+      ctx.ellipse(sim.centerX, sim.centerY, sim.islandRx * rScale, sim.islandRy * rScale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   for (const w of sim.waves) {
     ctx.save();
     if (!w.active) {
-      const pulse = 0.22 + Math.sin(time * 10) * 0.08;
+      const pulse = 0.24 + Math.sin(time * 11) * 0.12;
       ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
-      if (w.side === 'left') ctx.fillRect(0, 0, 54, WORLD_HEIGHT);
-      if (w.side === 'right') ctx.fillRect(WORLD_WIDTH - 54, 0, 54, WORLD_HEIGHT);
-      if (w.side === 'top') ctx.fillRect(0, 0, WORLD_WIDTH, 54);
-      if (w.side === 'bottom') ctx.fillRect(0, WORLD_HEIGHT - 54, WORLD_WIDTH, 54);
+      if (w.side === 'left') ctx.fillRect(0, 0, 60, WORLD_HEIGHT);
+      if (w.side === 'right') ctx.fillRect(WORLD_WIDTH - 60, 0, 60, WORLD_HEIGHT);
+      if (w.side === 'top') ctx.fillRect(0, 0, WORLD_WIDTH, 60);
+      if (w.side === 'bottom') ctx.fillRect(0, WORLD_HEIGHT - 60, WORLD_WIDTH, 60);
+
+      // Surge warning label
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      if (w.side === 'left') ctx.fillText('SURGE ▶', 34, WORLD_HEIGHT / 2);
+      if (w.side === 'right') ctx.fillText('◀ SURGE', WORLD_WIDTH - 34, WORLD_HEIGHT / 2);
+      if (w.side === 'top') ctx.fillText('▼ OCEAN SURGE ▼', WORLD_WIDTH / 2, 34);
+      if (w.side === 'bottom') ctx.fillText('▲ OCEAN SURGE ▲', WORLD_WIDTH / 2, WORLD_HEIGHT - 24);
     } else {
       const reach = 0.44 * w.progress;
-      ctx.fillStyle = 'rgba(14, 165, 233, 0.44)';
-      ctx.strokeStyle = 'rgba(240, 249, 255, 0.88)';
-      ctx.lineWidth = 5;
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.46)';
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.92)';
+      ctx.lineWidth = 6;
 
       if (w.side === 'left' || w.side === 'right') {
         const edgeX = w.side === 'left' ? WORLD_WIDTH * reach : WORLD_WIDTH * (1 - reach);
@@ -63,7 +94,21 @@ export function drawSurgeWaves(ctx, sim, time) {
         const width = w.side === 'left' ? edgeX : WORLD_WIDTH - edgeX;
         ctx.fillRect(startX, 0, width, WORLD_HEIGHT);
 
-        // Churning sinusoidal foam crest
+        // Secondary trailing foam line
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const dir = w.side === 'left' ? -18 : 18;
+        for (let y = 0; y <= WORLD_HEIGHT; y += 24) {
+          const offset = Math.sin(y * 0.04 + time * 9) * 8;
+          if (y === 0) ctx.moveTo(edgeX + dir + offset, y);
+          else ctx.lineTo(edgeX + dir + offset, y);
+        }
+        ctx.stroke();
+
+        // Main churning sinusoidal foam crest
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.92)';
+        ctx.lineWidth = 6;
         ctx.beginPath();
         for (let y = 0; y <= WORLD_HEIGHT; y += 24) {
           const offset = Math.sin(y * 0.04 + time * 9) * 8;
@@ -77,6 +122,19 @@ export function drawSurgeWaves(ctx, sim, time) {
         const height = w.side === 'top' ? edgeY : WORLD_HEIGHT - edgeY;
         ctx.fillRect(0, startY, WORLD_WIDTH, height);
 
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const dir = w.side === 'top' ? -16 : 16;
+        for (let x = 0; x <= WORLD_WIDTH; x += 28) {
+          const offset = Math.sin(x * 0.035 + time * 9) * 8;
+          if (x === 0) ctx.moveTo(x, edgeY + dir + offset);
+          else ctx.lineTo(x, edgeY + dir + offset);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(240, 249, 255, 0.92)';
+        ctx.lineWidth = 6;
         ctx.beginPath();
         for (let x = 0; x <= WORLD_WIDTH; x += 28) {
           const offset = Math.sin(x * 0.035 + time * 9) * 8;
@@ -85,6 +143,73 @@ export function drawSurgeWaves(ctx, sim, time) {
         }
         ctx.stroke();
       }
+    }
+    ctx.restore();
+  }
+}
+
+export function drawHazardWarnings(ctx, sim, time) {
+  for (const h of sim.hazards) {
+    const pct = 1 - Math.max(0, h.fuse / h.maxFuse);
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    if (h.kind === 'debris') {
+      // Warning fill + target reticle + growing airborne shadow
+      ctx.fillStyle = `rgba(245, 158, 11, ${0.14 + pct * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2, h.radius * pct), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Falling coconut/branch descending shadow
+      const dropY = (1 - pct) * -64;
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, dropY, 7 + pct * 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pulsing exclamation warning badge
+      const pulseScale = 1 + Math.sin(time * 16) * 0.14;
+      ctx.save();
+      ctx.scale(pulseScale, pulseScale);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', 0, 5);
+      ctx.restore();
+    } else if (h.kind === 'lightning') {
+      ctx.fillStyle = `rgba(168, 85, 247, ${0.16 + pct * 0.24})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, h.radius, time * 2, time * 2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2, h.radius * pct), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡', 0, 6);
     }
     ctx.restore();
   }
@@ -230,21 +355,50 @@ export function drawDynamicLightingAndAtmosphere(ctx, sim, pools, atmo, dt) {
     ctx.restore();
   }
 
-  // 5. Two-layer realistic rain + ground splashes
+  // 4.5 Convincing sweeping wind-gust ribbons
+  if (sim.weather.gustActive || sim.weather.wind > 0.42) {
+    const streakCount = Math.floor(
+      pools.windStreaks.length * Math.min(1, (sim.weather.gustActive ? 0.55 : 0.15) + sim.weather.wind * 0.45)
+    );
+    const gustMult = sim.weather.gustActive ? 1.85 : 1.0;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = sim.weather.gustActive ? 2.2 : 1.4;
+    for (let i = 0; i < streakCount; i++) {
+      const ws = pools.windStreaks[i];
+      ws.x = (ws.x + sim.weather.windDirX * ws.speed * gustMult * dt + WORLD_WIDTH) % WORLD_WIDTH;
+      ws.y = (ws.y + sim.weather.windDirY * ws.speed * gustMult * dt + WORLD_HEIGHT) % WORLD_HEIGHT;
+      ctx.strokeStyle = `rgba(224, 242, 254, ${ws.alpha * (sim.weather.gustActive ? 1.35 : 0.8)})`;
+      ctx.beginPath();
+      ctx.moveTo(ws.x, ws.y);
+      ctx.quadraticCurveTo(
+        ws.x + sim.weather.windDirX * ws.len * 0.5,
+        ws.y + sim.weather.windDirY * ws.len * 0.5 - 5,
+        ws.x + sim.weather.windDirX * ws.len,
+        ws.y + sim.weather.windDirY * ws.len
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 5. Two-layer realistic rain + ground splashes (scales with storm progression)
   const rainCount = Math.floor(pools.rainDrops.length * Math.min(1, sim.weather.rain));
   if (rainCount > 0) {
-    const windOffset = sim.weather.windDirX * (16 + sim.weather.wind * 30);
+    const climaxRainBoost = sim.weather.isClimax ? 1.25 : 1.0;
+    const windOffset = sim.weather.windDirX * (16 + sim.weather.wind * 32);
     for (const layer of [0, 1]) {
-      ctx.strokeStyle = layer === 0 ? 'rgba(148, 197, 233, 0.25)' : 'rgba(224, 242, 254, 0.48)';
-      ctx.lineWidth = layer === 0 ? 1 : 1.7;
+      const alpha = (layer === 0 ? 0.22 : 0.42) + sim.weather.rain * 0.14;
+      ctx.strokeStyle = `rgba(210, 238, 255, ${Math.min(0.65, alpha)})`;
+      ctx.lineWidth = layer === 0 ? 1 : 1.5 + sim.weather.rain * 0.5;
       ctx.beginPath();
       for (let i = 0; i < rainCount; i++) {
         const d = pools.rainDrops[i];
         if (d.layer !== layer) continue;
-        d.x = (d.x + windOffset * (layer === 0 ? 0.14 : 0.24) + WORLD_WIDTH) % WORLD_WIDTH;
-        d.y = (d.y + d.speed * Math.max(0.012, dt)) % WORLD_HEIGHT;
+        d.x = (d.x + windOffset * (layer === 0 ? 0.15 : 0.26) * climaxRainBoost + WORLD_WIDTH) % WORLD_WIDTH;
+        d.y = (d.y + d.speed * climaxRainBoost * Math.max(0.012, dt)) % WORLD_HEIGHT;
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x + windOffset * 0.35, d.y + d.len);
+        ctx.lineTo(d.x + windOffset * 0.36, d.y + d.len * (0.85 + sim.weather.rain * 0.35));
       }
       ctx.stroke();
     }

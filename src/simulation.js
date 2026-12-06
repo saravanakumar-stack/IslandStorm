@@ -581,8 +581,15 @@ export class GameSimulation {
   _damageStructure(structure, amount, source = 'storm') {
     if (!structure || structure.hp <= 0 || amount <= 0) return;
     structure.hp = Math.max(0, structure.hp - amount);
-    structure.flashTimer = 0.2;
+    if (amount >= 1.5) {
+      structure.flashTimer = 0.24;
+      this._spawnChips(structure.x, structure.y, '#fbbf24', 5);
+    }
+    if (amount >= 4) {
+      this.addFloatingText(structure.x, structure.y - 24, `-${Math.round(amount)} HP`, '#fca5a5');
+    }
     if (structure.hp === 0) {
+      this._spawnChips(structure.x, structure.y, '#f87171', 10);
       this.addAlert(`${structure.name} collapsed from ${source}!`, 'danger');
       this.addFloatingText(structure.x, structure.y - 30, 'DESTROYED!', '#ef4444');
       this.structures = this.structures.filter((s) => s.id !== structure.id);
@@ -1064,6 +1071,9 @@ export class GameSimulation {
     this.player.distanceMoved += movedStep;
     if (movedStep > 0.25) {
       this.player.walkPhase += clampedDt * 12;
+      if ((this.player.inFlood || this.player.inPuddle) && Math.random() < 0.25) {
+        this._spawnChips(this.player.x, this.player.y + 10, '#bae6fd', 2);
+      }
     }
 
     // Gathering & proximity interaction

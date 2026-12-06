@@ -13,6 +13,7 @@ import {
 import {
   createWeatherPools,
   drawSurgeWaves,
+  drawHazardWarnings,
   drawParticlesAndLightning,
   drawDynamicLightingAndAtmosphere,
   drawEpicVictoryVisuals
@@ -81,7 +82,7 @@ export class CanvasRenderer {
     drawSurgeWaves(ctx, sim, this.time);
     drawResourcesArtwork(ctx, sim, this.time);
     drawStructuresArtwork(ctx, sim, this.time);
-    this._drawHazards(ctx, sim);
+    drawHazardWarnings(ctx, sim, this.time);
     drawPlayerCharacter(ctx, sim, this.time);
     drawParticlesAndLightning(ctx, sim);
     drawDynamicLightingAndAtmosphere(ctx, sim, this._weatherPools, atmo, Math.max(0, dt));
@@ -92,40 +93,6 @@ export class CanvasRenderer {
     }
 
     ctx.restore();
-  }
-
-  _drawHazards(ctx, sim) {
-    for (const h of sim.hazards) {
-      const pct = 1 - Math.max(0, h.fuse / h.maxFuse);
-      ctx.save();
-      ctx.translate(h.x, h.y);
-      if (h.kind === 'debris') {
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-        ctx.beginPath();
-        ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 0, h.radius * pct, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (h.kind === 'lightning') {
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.2)';
-        ctx.beginPath();
-        ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.arc(0, 0, h.radius * pct, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
   }
 
   _drawFloatingTexts(ctx, sim) {
