@@ -47,6 +47,7 @@ const invWood = document.getElementById('inv-wood');
 const invStone = document.getElementById('inv-stone');
 const invFood = document.getElementById('inv-food');
 const invWater = document.getElementById('inv-water');
+const lowHealthVignette = document.getElementById('low-health-vignette');
 const shelterStatusEl = document.getElementById('shelter-status');
 const barShelter = document.getElementById('bar-shelter');
 const campDurabilityEl = document.getElementById('camp-durability');
@@ -95,6 +96,8 @@ let transitionTimer = null;
 let previewType = null;
 let previewX = null;
 let previewY = null;
+let prevInvCounts = { wood: -1, stone: -1, food: -1, water: -1 };
+let completedObjectiveIds = new Set();
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
@@ -257,6 +260,8 @@ function startLevel(levelId, snapshot = null) {
   outcomeShown = false;
   paused = false;
   autoSaveTimer = 0;
+  prevInvCounts = { wood: -1, stone: -1, food: -1, water: -1 };
+  completedObjectiveIds = new Set();
   btnPause.textContent = '⏸ Pause';
   input.reset();
 
@@ -370,11 +375,31 @@ function updateHud() {
   barHealth.style.width = `${hp}%`;
   barHunger.style.width = `${hu}%`;
   barThirst.style.width = `${th}%`;
+  barHealth.classList.toggle('bar-low', hp < 35);
+  barHunger.classList.toggle('bar-low', hu < 25);
+  barThirst.classList.toggle('bar-low', th < 25);
+  lowHealthVignette.classList.toggle('hidden', hp >= 35 || sim.status !== 'playing');
 
-  invWood.textContent = sim.inventory.wood;
-  invStone.textContent = sim.inventory.stone;
-  invFood.textContent = sim.inventory.food;
-  invWater.textContent = sim.inventory.water;
+  const invPairs = [
+    ['wood', invWood],
+    ['stone', invStone],
+    ['food', invFood],
+    ['water', invWater]
+  ];
+  for (const [key, el] of invPairs) {
+    const val = sim.inventory[key];
+    el.textContent = val;
+    if (prevInvCounts[key] !== -1 && prevInvCounts[key] !== val) {
+      const card = el.closest('.inv-item');
+      if (card) {
+        card.classList.remove('inv-pop');
+        void card.offsetWidth;
+        card.classList.add('inv-pop');
+        setTimeout(() => card.classList.remove('inv-pop'), 260);
+      }
+    }
+    prevInvCounts[key] = val;
+  }
 
   if (sim.structures.length === 0) {
     campDurabilityEl.textContent = 'Defenses: 0 standing';
@@ -403,8 +428,16 @@ function updateHud() {
   tutorialBox.style.display = hint ? 'flex' : 'none';
   tutorialText.textContent = hint;
 
-  // Objectives
+  // Objectives & completion notifications
   const objs = sim.getObjectivesStatus();
+  for (const o of objs) {
+    if (o.done && !completedObjectiveIds.has(o.id)) {
+      completedObjectiveIds.add(o.id);
+      if (sim.elapsed > 0.2) {
+        sim.addAlert(`✓ Objective Complete: ${o.label}`, 'success');
+      }
+    }
+  }
   objectivesList.innerHTML = objs
     .map((o) => {
       const progressText = o.type === 'survive_time' ? `${o.current}%` : `${o.current}/${o.target}`;
