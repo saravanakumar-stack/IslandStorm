@@ -265,6 +265,25 @@ export class GameSimulation {
     return this.structures.filter((s) => s.type === type && s.hp > 0).length;
   }
 
+  _hasCost(cost) {
+    const labelMap = { wood: 'Wood', stone: 'Stone', food: 'Food', water: 'Water' };
+    for (const [resource, amount] of Object.entries(cost)) {
+      if ((this.inventory[resource] || 0) < amount) {
+        return {
+          ok: false,
+          reason: `Need ${amount} ${labelMap[resource] || resource}`
+        };
+      }
+    }
+    return { ok: true };
+  }
+
+  _spendCost(cost) {
+    for (const [resource, amount] of Object.entries(cost)) {
+      this.inventory[resource] = Math.max(0, (this.inventory[resource] || 0) - amount);
+    }
+  }
+
   canBuild(type) {
     if (!this.config.allowedStructures.includes(type)) {
       return { ok: false, reason: 'Locked in this level' };
@@ -281,18 +300,16 @@ export class GameSimulation {
         if (existing.upgraded) {
           return { ok: false, reason: 'Shelter already reinforced' };
         }
-        const need = spec.upgradeCost.wood;
-        if (this.inventory.wood < need) {
-          return { ok: false, reason: `Need ${need} Wood to reinforce` };
+        const afford = this._hasCost(spec.upgradeCost);
+        if (!afford.ok) {
+          return { ok: false, reason: `${afford.reason} to reinforce` };
         }
         return { ok: true, isUpgrade: true, cost: spec.upgradeCost };
       }
     }
 
-    const needWood = spec.cost.wood;
-    if (this.inventory.wood < needWood) {
-      return { ok: false, reason: `Need ${needWood} Wood` };
-    }
+    const afford = this._hasCost(spec.cost);
+    if (!afford.ok) return afford;
     return { ok: true, isUpgrade: false, cost: spec.cost };
   }
 
@@ -308,7 +325,7 @@ export class GameSimulation {
 
     if (type === 'shelter' && check.isUpgrade) {
       const shelter = this.getShelter();
-      this.inventory.wood -= check.cost.wood;
+      this._spendCost(check.cost);
       shelter.upgraded = true;
       shelter.maxHp = spec.upgradedMaxHp;
       shelter.hp = spec.upgradedMaxHp;
@@ -350,7 +367,7 @@ export class GameSimulation {
       placeY += Math.sin(angle) * 34;
     }
 
-    this.inventory.wood -= check.cost.wood;
+    this._spendCost(check.cost);
     const structure = {
       id: this._genId(type),
       type,
@@ -417,6 +434,7 @@ export class GameSimulation {
     this.player.hunger = clamp(this.player.hunger + 34, 0, 100);
     this.player.health = clamp(this.player.health + 7, 0, 100);
     this.addFloatingText(this.player.x, this.player.y - 28, '+34 Hunger  +7 HP', '#86efac');
+    this._emit('consume', { resource: 'food' });
     return true;
   }
 
@@ -430,6 +448,7 @@ export class GameSimulation {
     this.player.thirst = clamp(this.player.thirst + 38, 0, 100);
     this.player.health = clamp(this.player.health + 5, 0, 100);
     this.addFloatingText(this.player.x, this.player.y - 28, '+38 Thirst  +5 HP', '#7dd3fc');
+    this._emit('consume', { resource: 'water' });
     return true;
   }
 

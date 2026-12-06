@@ -51,7 +51,7 @@
           <div class="hud-chip storm-meter">
             <div class="storm-meta">
               <span id="hud-weather-phase">Sunlit Breeze</span>
-              <span id="hud-timer">00:00 / 01:15</span>
+              <span id="hud-timer">01:15 left</span>
             </div>
             <div class="progress-track">
               <div id="hud-storm-progress" class="progress-fill"></div>
@@ -97,10 +97,12 @@
             <h3>Supplies</h3>
             <div class="inv-grid">
               <div class="inv-item"><span>🪵 Wood</span><strong id="inv-wood">0</strong></div>
+              <div class="inv-item"><span>🪨 Stone</span><strong id="inv-stone">0</strong></div>
               <div class="inv-item"><span>🥥 Food</span><strong id="inv-food">0</strong></div>
               <div class="inv-item"><span>💧 Water</span><strong id="inv-water">0</strong></div>
             </div>
             <div id="shelter-status" class="shelter-status">No shelter built</div>
+            <div class="bar-track"><div id="bar-shelter" class="bar-fill shelter"></div></div>
           </div>
 
           <div id="tutorial-box" class="panel tutorial-panel">
@@ -128,22 +130,22 @@
           <button id="btn-build-shelter" class="action-btn" type="button" data-structure="shelter">
             <span class="hotkey">1</span>
             <strong id="label-shelter">Basic Shelter</strong>
-            <small id="cost-shelter">4 Wood</small>
+            <small id="cost-shelter">4W · 1S</small>
           </button>
           <button id="btn-build-barricade" class="action-btn" type="button" data-structure="barricade">
             <span class="hotkey">2</span>
             <strong>Barricade</strong>
-            <small>3 Wood</small>
+            <small id="cost-barricade">3W · 1S</small>
           </button>
           <button id="btn-build-breakwater" class="action-btn" type="button" data-structure="breakwater">
             <span class="hotkey">3</span>
             <strong>Breakwater</strong>
-            <small>4 Wood</small>
+            <small id="cost-breakwater">3W · 3S</small>
           </button>
           <button id="btn-build-rod" class="action-btn" type="button" data-structure="lightning_rod">
             <span class="hotkey">4</span>
             <strong>Lightning Rod</strong>
-            <small>5 Wood</small>
+            <small id="cost-rod">3W · 3S</small>
           </button>
           <button id="btn-repair" class="action-btn repair-btn" type="button">
             <span class="hotkey">R</span>

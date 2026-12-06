@@ -41,9 +41,11 @@ const barHunger = document.getElementById('bar-hunger');
 const barThirst = document.getElementById('bar-thirst');
 
 const invWood = document.getElementById('inv-wood');
+const invStone = document.getElementById('inv-stone');
 const invFood = document.getElementById('inv-food');
 const invWater = document.getElementById('inv-water');
 const shelterStatusEl = document.getElementById('shelter-status');
+const barShelter = document.getElementById('bar-shelter');
 const tutorialBox = document.getElementById('tutorial-box');
 const tutorialText = document.getElementById('tutorial-text');
 const objectivesList = document.getElementById('objectives-list');
@@ -56,8 +58,11 @@ const btnShelter = document.getElementById('btn-build-shelter');
 const labelShelter = document.getElementById('label-shelter');
 const costShelter = document.getElementById('cost-shelter');
 const btnBarricade = document.getElementById('btn-build-barricade');
+const costBarricade = document.getElementById('cost-barricade');
 const btnBreakwater = document.getElementById('btn-build-breakwater');
+const costBreakwater = document.getElementById('cost-breakwater');
 const btnRod = document.getElementById('btn-build-rod');
+const costRod = document.getElementById('cost-rod');
 const btnRepair = document.getElementById('btn-repair');
 
 // Outcome modal
@@ -103,6 +108,13 @@ function formatSeconds(sec) {
   const mm = String(Math.floor(s / 60)).padStart(2, '0');
   const ss = String(s % 60).padStart(2, '0');
   return `${mm}:${ss}`;
+}
+
+function formatCost(cost) {
+  const short = { wood: 'W', stone: 'S', food: 'F', water: 'Wa' };
+  return Object.entries(cost)
+    .map(([k, v]) => `${v}${short[k] || k}`)
+    .join(' · ');
 }
 
 function renderStars(count) {
@@ -281,9 +293,10 @@ function updateHud() {
   if (!sim) return;
 
   const progressPct = Math.round(sim.getWeatherProgress() * 100);
+  const remainingSec = Math.max(0, sim.config.durationSeconds - sim.elapsed);
   hudWeatherPhase.textContent = sim.weather.phaseLabel;
   hudWeatherPhase.parentElement.classList.toggle('climax', sim.weather.isClimax);
-  hudTimer.textContent = `${formatSeconds(sim.elapsed)} / ${formatSeconds(sim.config.durationSeconds)}`;
+  hudTimer.textContent = `${formatSeconds(remainingSec)} left (${formatSeconds(sim.elapsed)}/${formatSeconds(sim.config.durationSeconds)})`;
   hudStormProgress.style.width = `${progressPct}%`;
 
   const hp = Math.round(sim.player.health);
@@ -292,22 +305,28 @@ function updateHud() {
   valHealth.textContent = `${hp}%`;
   valHunger.textContent = `${hu}%`;
   valThirst.textContent = `${th}%`;
+  valHealth.parentElement.classList.toggle('vital-low', hp < 35);
+  valHunger.parentElement.classList.toggle('vital-low', hu < 25);
+  valThirst.parentElement.classList.toggle('vital-low', th < 25);
   barHealth.style.width = `${hp}%`;
   barHunger.style.width = `${hu}%`;
   barThirst.style.width = `${th}%`;
 
   invWood.textContent = sim.inventory.wood;
+  invStone.textContent = sim.inventory.stone;
   invFood.textContent = sim.inventory.food;
   invWater.textContent = sim.inventory.water;
 
   const shelter = sim.getShelter();
   if (!shelter) {
     shelterStatusEl.textContent = 'No shelter built yet';
+    barShelter.style.width = '0%';
   } else {
     const label = shelter.upgraded ? 'Reinforced Shelter' : 'Basic Shelter';
     shelterStatusEl.textContent = `${label}: ${Math.round(shelter.hp)}/${shelter.maxHp} HP${
       sim.player.inShelter ? ' (Sheltered)' : ''
     }`;
+    barShelter.style.width = `${Math.round((shelter.hp / shelter.maxHp) * 100)}%`;
   }
 
   const hint = sim.getActiveTutorialHint();
@@ -334,24 +353,27 @@ function updateHud() {
     labelShelter.textContent = shelter.upgraded ? 'Shelter Maxed' : 'Reinforce';
     costShelter.textContent = shelter.upgraded
       ? 'Reinforced'
-      : `${STRUCTURE_CATALOG.shelter.upgradeCost.wood} Wood`;
+      : formatCost(STRUCTURE_CATALOG.shelter.upgradeCost);
   } else {
     labelShelter.textContent = 'Basic Shelter';
-    costShelter.textContent = `${STRUCTURE_CATALOG.shelter.cost.wood} Wood`;
+    costShelter.textContent = formatCost(STRUCTURE_CATALOG.shelter.cost);
   }
   btnShelter.disabled = !shelterCheck.ok;
 
   btnBarricade.disabled = !sim.canBuild('barricade').ok;
+  costBarricade.textContent = formatCost(STRUCTURE_CATALOG.barricade.cost);
   btnBarricade.title = sim.config.allowedStructures.includes('barricade')
     ? STRUCTURE_CATALOG.barricade.description
     : 'Unlocked in Level 2';
 
   btnBreakwater.disabled = !sim.canBuild('breakwater').ok;
+  costBreakwater.textContent = formatCost(STRUCTURE_CATALOG.breakwater.cost);
   btnBreakwater.title = sim.config.allowedStructures.includes('breakwater')
     ? STRUCTURE_CATALOG.breakwater.description
     : 'Unlocked in Level 3';
 
   btnRod.disabled = !sim.canBuild('lightning_rod').ok;
+  costRod.textContent = formatCost(STRUCTURE_CATALOG.lightning_rod.cost);
   btnRod.title = sim.config.allowedStructures.includes('lightning_rod')
     ? STRUCTURE_CATALOG.lightning_rod.description
     : 'Unlocked in Level 3';
