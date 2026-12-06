@@ -458,17 +458,17 @@ export class GameSimulation {
 
   _spawnChips(x, y, color, count = 5) {
     for (let i = 0; i < count; i++) {
-      const ang = this.rng() * Math.PI * 2;
-      const spd = 40 + this.rng() * 85;
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 85;
       this.particles.push({
         kind: 'chip',
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 20,
-        radius: 2.5 + this.rng() * 2.5,
+        radius: 2.5 + Math.random() * 2.5,
         color,
-        life: 0.35 + this.rng() * 0.2,
+        life: 0.35 + Math.random() * 0.2,
         maxLife: 0.55
       });
     }
