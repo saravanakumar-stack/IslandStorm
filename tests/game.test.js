@@ -53,14 +53,15 @@ test('Level 1 (Island Survival) independent playthrough and victory', () => {
   // Barricades locked in Level 1
   assert.equal(sim.canBuild('barricade').ok, false);
 
-  // Gather wood, food, and water
-  for (const type of ['wood', 'wood', 'food', 'water']) {
+  // Gather wood, stones, food, and water
+  for (const type of ['wood', 'wood', 'stone', 'stone', 'food', 'water']) {
     const node = sim.resources.find((r) => r.type === type && r.available);
     assert.ok(node, `Expected available ${type} node`);
     assert.equal(moveAndGatherNode(sim, node), true);
   }
 
   assert.ok(sim.stats.collected.wood >= 4);
+  assert.ok(sim.stats.collected.stone >= 2);
   assert.ok(sim.stats.collected.food >= 2);
   assert.ok(sim.stats.collected.water >= 2);
 
