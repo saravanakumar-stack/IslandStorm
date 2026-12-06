@@ -530,7 +530,7 @@ body {
   z-index: 20;
 }
 
-.modal.hidden { display: none; }
+.hidden { display: none !important; }
 
 .modal-card {
   width: min(490px, 92%);

@@ -12,6 +12,7 @@ const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
 const levelCardsEl = document.getElementById('level-cards');
 const campaignStarsEl = document.getElementById('campaign-stars');
+const btnResumeRun = document.getElementById('btn-resume-run');
 const testUnlockToggle = document.getElementById('test-unlock-toggle');
 const resetSaveBtn = document.getElementById('btn-reset-save');
 
@@ -82,6 +83,7 @@ let animFrameId = null;
 let lastFrameTime = 0;
 let outcomeShown = false;
 let paused = false;
+let autoSaveTimer = 0;
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
@@ -125,6 +127,16 @@ function renderMenu() {
   campaignStarsEl.textContent = `Campaign Stars: ${saveManager.getTotalStars()} / 9 ★`;
   testUnlockToggle.checked = saveManager.data.testModeUnlockAll;
 
+  const savedRun = saveManager.loadActiveRun();
+  if (savedRun && saveManager.isLevelUnlocked(savedRun.levelId)) {
+    const cfg = getLevelConfig(savedRun.levelId);
+    const left = Math.max(0, cfg.durationSeconds - Number(savedRun.elapsed || 0));
+    btnResumeRun.textContent = `▶ Resume ${cfg.code} (${formatSeconds(left)} left)`;
+    btnResumeRun.classList.remove('hidden');
+  } else {
+    btnResumeRun.classList.add('hidden');
+  }
+
   levelCardsEl.innerHTML = '';
   const featuresByLevel = {
     1: ['Movement & resource gathering', 'Wood, Food & Water survival', 'Basic Shelter & passing squall'],
@@ -160,12 +172,19 @@ function renderMenu() {
   }
 }
 
+function persistActiveRun() {
+  if (sim && sim.status === 'playing') {
+    saveManager.saveActiveRun(sim.exportState());
+  }
+}
+
 function togglePause(forceState = null) {
   if (!sim || sim.status !== 'playing') return;
   paused = forceState === null ? !paused : Boolean(forceState);
   pauseModal.classList.toggle('hidden', !paused);
   btnPause.textContent = paused ? '▶ Resume' : '⏸ Pause';
   if (paused) {
+    persistActiveRun();
     input.reset();
     audio.updateStormAmbience(0, 0, false);
   }
@@ -176,6 +195,7 @@ function showMenu() {
     cancelAnimationFrame(animFrameId);
     animFrameId = null;
   }
+  persistActiveRun();
   paused = false;
   pauseModal.classList.add('hidden');
   audio.updateStormAmbience(0, 0, false);
@@ -185,8 +205,21 @@ function showMenu() {
   renderMenu();
 }
 
-function startLevel(levelId) {
-  const cfg = getLevelConfig(levelId);
+function createSimCallbacks() {
+  return {
+    gather: ({ resource }) => audio.playGather(resource),
+    build: () => audio.playBuild(),
+    repair: () => audio.playRepair(),
+    damage: () => audio.playDamage(),
+    thunder: () => audio.playThunder(),
+    wave: () => audio.playWave(),
+    victory: (stats) => handleVictory(stats),
+    defeat: ({ reason }) => handleDefeat(reason)
+  };
+}
+
+function startLevel(levelId, snapshot = null) {
+  const cfg = getLevelConfig(snapshot ? snapshot.levelId : levelId);
   menuScreen.classList.remove('active');
   gameScreen.classList.add('active');
   outcomeModal.classList.add('hidden');
@@ -194,24 +227,16 @@ function startLevel(levelId) {
   outcomeCard.classList.remove('epic-victory');
   outcomeShown = false;
   paused = false;
+  autoSaveTimer = 0;
   btnPause.textContent = '⏸ Pause';
   input.reset();
 
   audio.startAmbient();
   updateMuteButton();
 
-  sim = new GameSimulation(cfg.id, {
-    callbacks: {
-      gather: ({ resource }) => audio.playGather(resource),
-      build: () => audio.playBuild(),
-      repair: () => audio.playRepair(),
-      damage: () => audio.playDamage(),
-      thunder: () => audio.playThunder(),
-      wave: () => audio.playWave(),
-      victory: (stats) => handleVictory(stats),
-      defeat: ({ reason }) => handleDefeat(reason)
-    }
-  });
+  sim = snapshot
+    ? GameSimulation.fromSnapshot(snapshot, { callbacks: createSimCallbacks() })
+    : new GameSimulation(cfg.id, { callbacks: createSimCallbacks() });
 
   hudLevelCode.textContent = cfg.code;
   hudLevelTitle.textContent = cfg.title;
@@ -225,6 +250,7 @@ function startLevel(levelId) {
 }
 
 function handleVictory(stats) {
+  saveManager.clearActiveRun();
   const result = saveManager.recordVictory(sim.levelId, stats);
 
   if (sim.levelId === 3) {
@@ -273,6 +299,7 @@ function showVictoryModal(stats, result, isEpic) {
 
 function handleDefeat(reason) {
   if (outcomeShown) return;
+  saveManager.clearActiveRun();
   outcomeShown = true;
   outcomeCard.classList.remove('epic-victory');
   outcomeBadge.textContent = 'SURVIVAL FAILED';
@@ -403,6 +430,11 @@ function gameLoop(now) {
       const gather = input.isGatherHeld();
 
       sim.step(dt, { moveX, moveY, gather });
+      autoSaveTimer += dt;
+      if (autoSaveTimer >= 5) {
+        autoSaveTimer = 0;
+        persistActiveRun();
+      }
       audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
       renderer.render(sim, dt);
       updateHud();
@@ -425,6 +457,13 @@ levelCardsEl.addEventListener('click', (e) => {
   const levelId = Number(btn.getAttribute('data-play-level'));
   if (saveManager.isLevelUnlocked(levelId)) {
     startLevel(levelId);
+  }
+});
+
+btnResumeRun.addEventListener('click', () => {
+  const savedRun = saveManager.loadActiveRun();
+  if (savedRun && saveManager.isLevelUnlocked(savedRun.levelId)) {
+    startLevel(savedRun.levelId, savedRun);
   }
 });
 

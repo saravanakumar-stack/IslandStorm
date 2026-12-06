@@ -1103,4 +1103,45 @@ export class GameSimulation {
       wavesBlocked: this.stats.wavesBlocked
     };
   }
+
+  exportState() {
+    return {
+      version: 1,
+      levelId: this.levelId,
+      elapsed: this.elapsed,
+      nextId: this.nextId,
+      player: { ...this.player },
+      inventory: { ...this.inventory },
+      stats: {
+        ...this.stats,
+        collected: { ...this.stats.collected }
+      },
+      weather: { ...this.weather },
+      timers: { ...this.timers },
+      resources: this.resources.map((r) => ({ ...r })),
+      structures: this.structures.map((s) => ({ ...s })),
+      puddles: this.puddles.map((p) => ({ ...p }))
+    };
+  }
+
+  static fromSnapshot(snapshot, options = {}) {
+    const sim = new GameSimulation(snapshot.levelId, options);
+    sim.elapsed = Number(snapshot.elapsed || 0);
+    sim.nextId = Number(snapshot.nextId || sim.nextId);
+    sim.player = { ...sim.player, ...(snapshot.player || {}) };
+    sim.inventory = { ...sim.inventory, ...(snapshot.inventory || {}) };
+    if (snapshot.stats) {
+      sim.stats = {
+        ...sim.stats,
+        ...snapshot.stats,
+        collected: { ...sim.stats.collected, ...(snapshot.stats.collected || {}) }
+      };
+    }
+    sim.weather = { ...sim.weather, ...(snapshot.weather || {}) };
+    sim.timers = { ...sim.timers, ...(snapshot.timers || {}) };
+    if (Array.isArray(snapshot.resources)) sim.resources = snapshot.resources.map((r) => ({ ...r }));
+    if (Array.isArray(snapshot.structures)) sim.structures = snapshot.structures.map((s) => ({ ...s }));
+    if (Array.isArray(snapshot.puddles)) sim.puddles = snapshot.puddles.map((p) => ({ ...p }));
+    return sim;
+  }
 }

@@ -4,6 +4,7 @@
  */
 
 const STORAGE_KEY = 'island_storm_save_v1';
+const RUN_STORAGE_KEY = 'island_storm_active_run_v1';
 
 export function createMemoryStorage() {
   const map = new Map();
@@ -146,8 +147,38 @@ export class SaveManager {
     );
   }
 
+  saveActiveRun(snapshot) {
+    if (!snapshot || !snapshot.levelId) return;
+    try {
+      this.storage.setItem(RUN_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  loadActiveRun() {
+    try {
+      const raw = this.storage.getItem(RUN_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.levelId) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  clearActiveRun() {
+    try {
+      this.storage.removeItem(RUN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   reset() {
     this.data = defaultSaveData();
     this.save();
+    this.clearActiveRun();
   }
 }
