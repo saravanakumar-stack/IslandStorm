@@ -12,8 +12,8 @@ export const STRUCTURE_CATALOG = {
     id: 'shelter',
     name: 'Basic Shelter',
     upgradedName: 'Reinforced Shelter',
-    cost: { wood: 4 },
-    upgradeCost: { wood: 5 },
+    cost: { wood: 4, stone: 1 },
+    upgradeCost: { wood: 4, stone: 3 },
     maxHp: 100,
     upgradedMaxHp: 180,
     radius: 38,
@@ -24,7 +24,7 @@ export const STRUCTURE_CATALOG = {
   barricade: {
     id: 'barricade',
     name: 'Wooden Barricade',
-    cost: { wood: 3 },
+    cost: { wood: 3, stone: 1 },
     maxHp: 90,
     radius: 26,
     protectionRadius: 115,
@@ -34,22 +34,22 @@ export const STRUCTURE_CATALOG = {
   breakwater: {
     id: 'breakwater',
     name: 'Sea Breakwater',
-    cost: { wood: 4 },
+    cost: { wood: 3, stone: 3 },
     maxHp: 130,
     radius: 30,
     protectionRadius: 150,
     hotkey: '3',
-    description: 'Heavy timber wall that blunts ocean waves and slows flooding.'
+    description: 'Heavy stone-and-timber wall that blunts ocean waves and slows flooding.'
   },
   lightning_rod: {
     id: 'lightning_rod',
     name: 'Lightning Rod',
-    cost: { wood: 5 },
+    cost: { wood: 3, stone: 3 },
     maxHp: 110,
     radius: 22,
     protectionRadius: 190,
     hotkey: '4',
-    description: 'Safely grounds nearby lightning strikes before they hit camp.'
+    description: 'Stone-anchored spire that grounds nearby lightning strikes safely.'
   }
 };
 
@@ -65,15 +65,16 @@ export const LEVEL_CONFIGS = {
     islandScale: 1.0,
     hungerDrainPerSec: 0.45,
     thirstDrainPerSec: 0.55,
-    startingInventory: { wood: 0, food: 0, water: 0 },
+    startingInventory: { wood: 0, stone: 0, food: 0, water: 0 },
     startingVitals: { health: 100, hunger: 88, thirst: 86 },
     allowedStructures: ['shelter'],
     allowShelterUpgrade: false,
     resources: {
       woodNodes: 9,
+      stoneNodes: 7,
       foodNodes: 6,
       waterNodes: 4,
-      yieldRange: { wood: [2, 3], food: [2, 2], water: [2, 2] },
+      yieldRange: { wood: [2, 3], stone: [1, 2], food: [2, 2], water: [2, 2] },
       respawnSeconds: 16,
       flotsamInterval: 0
     },
@@ -98,13 +99,14 @@ export const LEVEL_CONFIGS = {
     },
     tutorialSteps: [
       { id: 'move', text: 'Use WASD or Arrow Keys to move around the island.' },
-      { id: 'gather', text: 'Hold Space / E (or Click) near trees, bushes, and springs to gather Wood, Food, and Water.' },
-      { id: 'build', text: 'Press [1] or click Build Basic Shelter once you have 4 Wood.' },
+      { id: 'gather', text: 'Hold Space / F (or Click) near trees, boulders, bushes, and springs to gather Wood, Stones, Food, and Water.' },
+      { id: 'build', text: 'Press [1] or click Build Basic Shelter once you have 4 Wood & 1 Stone.' },
       { id: 'survive', text: 'Stay nourished ([Q] Eat / [E] Drink) and weather the passing rain squall!' }
     ],
     objectives: [
       { id: 'move_player', label: 'Explore the island beach', type: 'moved', target: 1 },
       { id: 'collect_wood', label: 'Collect Wood (4)', type: 'collected', resource: 'wood', target: 4 },
+      { id: 'collect_stone', label: 'Collect Stones (2)', type: 'collected', resource: 'stone', target: 2 },
       { id: 'collect_food', label: 'Collect Food (2)', type: 'collected', resource: 'food', target: 2 },
       { id: 'collect_water', label: 'Collect Water (2)', type: 'collected', resource: 'water', target: 2 },
       { id: 'build_shelter', label: 'Build a Basic Shelter', type: 'structure_count', structure: 'shelter', target: 1 },
@@ -124,15 +126,16 @@ export const LEVEL_CONFIGS = {
     islandScale: 0.94,
     hungerDrainPerSec: 0.72,
     thirstDrainPerSec: 0.85,
-    startingInventory: { wood: 2, food: 1, water: 1 },
+    startingInventory: { wood: 2, stone: 1, food: 1, water: 1 },
     startingVitals: { health: 100, hunger: 82, thirst: 80 },
     allowedStructures: ['shelter', 'barricade'],
     allowShelterUpgrade: true,
     resources: {
       woodNodes: 7,
+      stoneNodes: 5,
       foodNodes: 4,
       waterNodes: 3,
-      yieldRange: { wood: [1, 2], food: [1, 2], water: [1, 2] },
+      yieldRange: { wood: [1, 2], stone: [1, 2], food: [1, 2], water: [1, 2] },
       respawnSeconds: 28,
       flotsamInterval: 24
     },
@@ -180,15 +183,16 @@ export const LEVEL_CONFIGS = {
     islandScale: 0.88,
     hungerDrainPerSec: 0.95,
     thirstDrainPerSec: 1.05,
-    startingInventory: { wood: 4, food: 1, water: 1 },
+    startingInventory: { wood: 4, stone: 3, food: 1, water: 1 },
     startingVitals: { health: 100, hunger: 78, thirst: 78 },
     allowedStructures: ['shelter', 'barricade', 'breakwater', 'lightning_rod'],
     allowShelterUpgrade: true,
     resources: {
       woodNodes: 6,
+      stoneNodes: 4,
       foodNodes: 3,
       waterNodes: 2,
-      yieldRange: { wood: [1, 2], food: [1, 1], water: [1, 1] },
+      yieldRange: { wood: [1, 2], stone: [1, 2], food: [1, 1], water: [1, 1] },
       respawnSeconds: 30,
       flotsamInterval: 14
     },
