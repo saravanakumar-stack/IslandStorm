@@ -71,6 +71,7 @@ export class GameSimulation {
       walkPhase: 0,
       buildAnimTimer: 0,
       actionAnimTimer: 0,
+      usedVitalItem: false,
       distanceMoved: 0
     };
 
@@ -440,6 +441,7 @@ export class GameSimulation {
       return false;
     }
     this.inventory.food -= 1;
+    this.player.usedVitalItem = true;
     this.player.hunger = clamp(this.player.hunger + 34, 0, 100);
     this.player.health = clamp(this.player.health + 7, 0, 100);
     this.addFloatingText(this.player.x, this.player.y - 28, '+34 Hunger  +7 HP', '#86efac');
@@ -454,6 +456,7 @@ export class GameSimulation {
       return false;
     }
     this.inventory.water -= 1;
+    this.player.usedVitalItem = true;
     this.player.thirst = clamp(this.player.thirst + 38, 0, 100);
     this.player.health = clamp(this.player.health + 5, 0, 100);
     this.addFloatingText(this.player.x, this.player.y - 28, '+38 Thirst  +5 HP', '#7dd3fc');
@@ -897,10 +900,20 @@ export class GameSimulation {
         return steps[1].text;
       }
       if (!this.getShelter()) return steps[2].text;
-      return steps[3].text;
+      if (
+        steps[3] &&
+        !this.player.usedVitalItem &&
+        (this.player.hunger < 85 || this.player.thirst < 85) &&
+        (this.inventory.food > 0 || this.inventory.water > 0)
+      ) {
+        return steps[3].text;
+      }
+      return (steps[4] || steps[3]).text;
     }
     if (this.levelId === 2) {
-      if (this.getStructureCount('barricade') < 3) return steps[0].text;
+      if (this.getStructureCount('barricade') < 2 || this.getStructureCount('breakwater') < 1) {
+        return steps[0].text;
+      }
       return steps[1].text;
     }
     if (this.getStructureCount('breakwater') < 2 || this.getStructureCount('lightning_rod') < 1) {
@@ -935,15 +948,45 @@ export class GameSimulation {
     this._updateWeather(clampedDt);
     this._updateHazards(clampedDt);
 
-    // Resource respawn timers
+    // Resource respawn timers & anti-softlock supply safeguard
+    const needsResources = !this.allNonTimeObjectivesDone();
+    const availWood = this.resources.filter((r) => r.available && r.type === 'wood').length;
+    const availStone = this.resources.filter((r) => r.available && r.type === 'stone').length;
+    const boostRespawn = needsResources && this.elapsed >= this.config.durationSeconds * 0.45 && (availWood < 2 || availStone < 2);
+
     for (const node of this.resources) {
       if (!node.available && !node.isFlotsam) {
-        node.respawnTimer -= clampedDt;
+        const rate = boostRespawn && (node.type === 'wood' || node.type === 'stone') ? 2.5 : 1.0;
+        node.respawnTimer -= clampedDt * rate;
         if (node.respawnTimer <= 0) {
           node.available = true;
           node.respawnTimer = 0;
         }
       }
+    }
+
+    if (needsResources && this.elapsed >= this.config.durationSeconds * 0.75) {
+      const hasSupplyFlotsam = this.resources.some((r) => r.isFlotsam && (r.type === 'wood' || r.type === 'stone'));
+      if (!hasSupplyFlotsam && (availWood === 0 || availStone === 0)) {
+        const type = availWood === 0 ? 'wood' : 'stone';
+        const angle = this.elapsed * 0.7;
+        this.resources.push({
+          id: this._genId('flotsam'),
+          type,
+          x: this.centerX + Math.cos(angle) * this.islandRx * 0.72,
+          y: this.centerY + Math.sin(angle) * this.islandRy * 0.72,
+          radius: 20,
+          available: true,
+          respawnTimer: 0,
+          isFlotsam: true
+        });
+        this.addAlert(`Emergency ${type} supplies washed ashore!`, 'info');
+      }
+    }
+
+    if (needsResources && this.elapsed >= this.config.durationSeconds && !this._holdingPeakAlertShown) {
+      this._holdingPeakAlertShown = true;
+      this.addAlert('Storm holding at peak — complete remaining objectives to survive!', 'warning');
     }
 
     // Shelter proximity & puddle/flood checks
