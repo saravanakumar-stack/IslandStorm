@@ -1,0 +1,90 @@
+/**
+ * Modular keyboard & pointer input controller for IslandStorm.
+ * Handles movement axes, held gather actions, single-press hotkeys,
+ * and automatic key-state reset on window blur.
+ */
+
+const PREVENT_DEFAULT_CODES = new Set([
+  'Space',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight'
+]);
+
+export class InputController {
+  constructor(options = {}) {
+    this.keys = new Set();
+    this.holdGather = false;
+    this.isGameplayActive = options.isGameplayActive || (() => true);
+    this.onAction = options.onAction || (() => {});
+    this.targetWindow = options.window || (typeof window !== 'undefined' ? window : null);
+
+    this._onKeyDown = (e) => this.handleKeyDown(e);
+    this._onKeyUp = (e) => this.handleKeyUp(e);
+    this._onBlur = () => this.reset();
+    this._onPointerUp = () => {
+      this.holdGather = false;
+    };
+  }
+
+  attach() {
+    if (!this.targetWindow) return;
+    this.targetWindow.addEventListener('keydown', this._onKeyDown);
+    this.targetWindow.addEventListener('keyup', this._onKeyUp);
+    this.targetWindow.addEventListener('blur', this._onBlur);
+    this.targetWindow.addEventListener('pointerup', this._onPointerUp);
+  }
+
+  detach() {
+    if (!this.targetWindow) return;
+    this.targetWindow.removeEventListener('keydown', this._onKeyDown);
+    this.targetWindow.removeEventListener('keyup', this._onKeyUp);
+    this.targetWindow.removeEventListener('blur', this._onBlur);
+    this.targetWindow.removeEventListener('pointerup', this._onPointerUp);
+  }
+
+  setGatherHeld(held) {
+    this.holdGather = Boolean(held);
+  }
+
+  reset() {
+    this.keys.clear();
+    this.holdGather = false;
+  }
+
+  handleKeyDown(e) {
+    if (PREVENT_DEFAULT_CODES.has(e.code) && this.isGameplayActive()) {
+      e.preventDefault?.();
+    }
+    this.keys.add(e.code);
+
+    if (!e.repeat && this.isGameplayActive()) {
+      this.onAction(e.code);
+    }
+  }
+
+  handleKeyUp(e) {
+    this.keys.delete(e.code);
+  }
+
+  getMovementVector() {
+    let moveX =
+      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
+      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+    let moveY =
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) -
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+
+    const mag = Math.hypot(moveX, moveY);
+    if (mag > 1) {
+      moveX /= mag;
+      moveY /= mag;
+    }
+    return { moveX, moveY };
+  }
+
+  isGatherHeld() {
+    return this.keys.has('Space') || this.keys.has('KeyF') || this.holdGather;
+  }
+}

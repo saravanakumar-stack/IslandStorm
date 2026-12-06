@@ -889,6 +889,16 @@ export class GameSimulation {
     if (this.player.inPuddle) speedMult *= 0.58;
     if (this.player.inFlood) speedMult *= 0.68;
 
+    const targetVx = mx * this.player.speed * speedMult;
+    const targetVy = my * this.player.speed * speedMult;
+    const accelBlend = Math.min(1, 18 * clampedDt);
+    this.player.vx += (targetVx - this.player.vx) * accelBlend;
+    this.player.vy += (targetVy - this.player.vy) * accelBlend;
+    if (mag === 0 && Math.hypot(this.player.vx, this.player.vy) < 1) {
+      this.player.vx = 0;
+      this.player.vy = 0;
+    }
+
     let pushX = 0;
     let pushY = 0;
     if (this.levelId >= 2 && !this.player.inShelter) {
@@ -900,8 +910,8 @@ export class GameSimulation {
 
     const prevX = this.player.x;
     const prevY = this.player.y;
-    this.player.x += (mx * this.player.speed * speedMult + pushX) * clampedDt;
-    this.player.y += (my * this.player.speed * speedMult + pushY) * clampedDt;
+    this.player.x += (this.player.vx + pushX) * clampedDt;
+    this.player.y += (this.player.vy + pushY) * clampedDt;
 
     // Keep player on walkable island + shallow surf margin
     const norm = this.getIslandNormDist(this.player.x, this.player.y);

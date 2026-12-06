@@ -3,6 +3,7 @@ import { SaveManager } from './storage.js';
 import { AudioManager } from './audio.js';
 import { GameSimulation } from './simulation.js';
 import { CanvasRenderer } from './renderer.js';
+import { InputController } from './input.js';
 
 const saveManager = new SaveManager();
 const audio = new AudioManager(saveManager.data.muted);
@@ -70,9 +71,21 @@ let sim = null;
 let animFrameId = null;
 let lastFrameTime = 0;
 let outcomeShown = false;
-let holdGatherButton = false;
 
-const keys = new Set();
+const input = new InputController({
+  isGameplayActive: () => gameScreen.classList.contains('active'),
+  onAction: (code) => {
+    if (!sim || sim.status !== 'playing') return;
+    if (code === 'Digit1') sim.buildStructure('shelter');
+    if (code === 'Digit2') sim.buildStructure('barricade');
+    if (code === 'Digit3') sim.buildStructure('breakwater');
+    if (code === 'Digit4') sim.buildStructure('lightning_rod');
+    if (code === 'KeyR') sim.repairNearest();
+    if (code === 'KeyQ') sim.consumeFood();
+    if (code === 'KeyE') sim.consumeWater();
+  }
+});
+input.attach();
 
 function formatSeconds(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -143,7 +156,7 @@ function startLevel(levelId) {
   outcomeModal.classList.add('hidden');
   outcomeCard.classList.remove('epic-victory');
   outcomeShown = false;
-  holdGatherButton = false;
+  input.reset();
 
   audio.startAmbient();
   updateMuteButton();
@@ -326,13 +339,8 @@ function gameLoop(now) {
   lastFrameTime = now;
 
   if (sim) {
-    const moveX =
-      (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) -
-      (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    const moveY =
-      (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) -
-      (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
-    const gather = keys.has('Space') || keys.has('KeyF') || holdGatherButton;
+    const { moveX, moveY } = input.getMovementVector();
+    const gather = input.isGatherHeld();
 
     sim.step(dt, { moveX, moveY, gather });
     audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
@@ -385,30 +393,7 @@ btnBreakwater.addEventListener('click', () => sim && sim.buildStructure('breakwa
 btnRod.addEventListener('click', () => sim && sim.buildStructure('lightning_rod'));
 btnRepair.addEventListener('click', () => sim && sim.repairNearest());
 
-btnGather.addEventListener('pointerdown', () => { holdGatherButton = true; });
-window.addEventListener('pointerup', () => { holdGatherButton = false; });
-
-window.addEventListener('keydown', (e) => {
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-    if (gameScreen.classList.contains('active')) e.preventDefault();
-  }
-  keys.add(e.code);
-
-  if (!sim || sim.status !== 'playing') return;
-  if (e.repeat) return;
-
-  if (e.code === 'Digit1') sim.buildStructure('shelter');
-  if (e.code === 'Digit2') sim.buildStructure('barricade');
-  if (e.code === 'Digit3') sim.buildStructure('breakwater');
-  if (e.code === 'Digit4') sim.buildStructure('lightning_rod');
-  if (e.code === 'KeyR') sim.repairNearest();
-  if (e.code === 'KeyQ') sim.consumeFood();
-  if (e.code === 'KeyE') sim.consumeWater();
-});
-
-window.addEventListener('keyup', (e) => {
-  keys.delete(e.code);
-});
+btnGather.addEventListener('pointerdown', () => input.setGatherHeld(true));
 
 // Expose clean debug/test hook for automated browser verification
 window.__ISLAND_STORM__ = {
