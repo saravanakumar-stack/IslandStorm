@@ -92,8 +92,13 @@ test('E2E: production dist build outputs clean static bundle and serves HTTP 200
   const distRoot = path.resolve('dist');
   assert.equal(fs.existsSync(path.join(distRoot, 'index.html')), true);
   assert.equal(fs.existsSync(path.join(distRoot, 'styles.css')), true);
-  assert.equal(fs.existsSync(path.join(distRoot, 'src', 'main.js')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'favicon.ico')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'src', 'game.js')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'src', 'main.js')), false);
   assert.equal(fs.existsSync(path.join(distRoot, 'tests')), false);
+
+  const distHtml = fs.readFileSync(path.join(distRoot, 'index.html'), 'utf8');
+  assert.match(distHtml, /src="src\/game\.js"/);
 
   const server = createServer(distRoot);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -101,14 +106,18 @@ test('E2E: production dist build outputs clean static bundle and serves HTTP 200
   try {
     const res = await fetch(`http://127.0.0.1:${port}/`);
     assert.equal(res.status, 200);
-    const jsRes = await fetch(`http://127.0.0.1:${port}/src/main.js`);
+    const icoRes = await fetch(`http://127.0.0.1:${port}/favicon.ico`);
+    assert.equal(icoRes.status, 200);
+    const cssRes = await fetch(`http://127.0.0.1:${port}/styles.css`);
+    assert.equal(cssRes.status, 200);
+    const jsRes = await fetch(`http://127.0.0.1:${port}/src/game.js`);
     assert.equal(jsRes.status, 200);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
 });
 
-test('E2E: Vercel static configuration excludes server.js and targets dist/', () => {
+test('E2E: Vercel static configuration excludes server.js and avoids Node backend entrypoints', () => {
   const vercelCfg = JSON.parse(fs.readFileSync(path.resolve('vercel.json'), 'utf8'));
   assert.equal(vercelCfg.framework, null);
   assert.equal(vercelCfg.buildCommand, 'npm run build');
@@ -119,4 +128,6 @@ test('E2E: Vercel static configuration excludes server.js and targets dist/', ()
     .map((line) => line.trim());
   assert.ok(vercelIgnore.includes('server.js'));
   assert.equal(fs.existsSync(path.resolve('server.js')), true);
+  assert.equal(fs.existsSync(path.resolve('src', 'main.js')), false);
+  assert.equal(fs.existsSync(path.resolve('src', 'game.js')), true);
 });

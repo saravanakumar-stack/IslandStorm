@@ -8,7 +8,7 @@ const distDir = path.join(rootDir, 'dist');
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });
 
-for (const file of ['index.html', 'styles.css']) {
+for (const file of ['index.html', 'styles.css', 'favicon.ico']) {
   fs.copyFileSync(path.join(rootDir, file), path.join(distDir, file));
 }
 
