@@ -363,7 +363,7 @@ function updateHud() {
 }
 
 function gameLoop(now) {
-  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
 
   if (sim) {

@@ -50,7 +50,7 @@ export class CanvasRenderer {
 
   render(sim, dt = 0.016) {
     const ctx = this.ctx;
-    this.time += dt;
+    this.time += Math.max(0, dt);
 
     ctx.save();
     ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
@@ -293,7 +293,7 @@ export class CanvasRenderer {
         ctx.fill();
         ctx.strokeStyle = '#bae6fd';
         ctx.lineWidth = 2;
-        const r = 6 + ((this.time * 12) % 10);
+        const r = Math.max(1, 6 + (((this.time * 12) % 10) + 10) % 10);
         ctx.beginPath();
         ctx.ellipse(0, 0, r, r * 0.65, 0, 0, Math.PI * 2);
         ctx.stroke();
