@@ -79,7 +79,7 @@ test('GameSimulation applies smooth velocity interpolation and solid obstacle co
 });
 
 test('server.js serves HTML, ES modules, CSS, and 404s cleanly', async () => {
-  const server = createServer();
+  const server = createServer(process.cwd().replace(/\\/g, '/'));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const base = `http://127.0.0.1:${port}`;
