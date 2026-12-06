@@ -77,6 +77,10 @@ const outcomeStats = document.getElementById('outcome-stats');
 const btnNextLevel = document.getElementById('btn-next-level');
 const btnRetryLevel = document.getElementById('btn-retry-level');
 const btnModalMenu = document.getElementById('btn-modal-menu');
+const levelTransition = document.getElementById('level-transition');
+const transCode = document.getElementById('trans-code');
+const transTitle = document.getElementById('trans-title');
+const transSubtitle = document.getElementById('trans-subtitle');
 
 let sim = null;
 let animFrameId = null;
@@ -84,6 +88,7 @@ let lastFrameTime = 0;
 let outcomeShown = false;
 let paused = false;
 let autoSaveTimer = 0;
+let transitionTimer = null;
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
@@ -218,6 +223,21 @@ function createSimCallbacks() {
   };
 }
 
+function playLevelTransition(cfg) {
+  if (transitionTimer) clearTimeout(transitionTimer);
+  transCode.textContent = `${cfg.code} · ${cfg.difficulty}`;
+  transTitle.textContent = cfg.title;
+  transSubtitle.textContent = cfg.subtitle;
+  levelTransition.classList.remove('hidden');
+  // Restart CSS animation cleanly
+  levelTransition.style.animation = 'none';
+  void levelTransition.offsetWidth;
+  levelTransition.style.animation = '';
+  transitionTimer = setTimeout(() => {
+    levelTransition.classList.add('hidden');
+  }, 1350);
+}
+
 function startLevel(levelId, snapshot = null) {
   const cfg = getLevelConfig(snapshot ? snapshot.levelId : levelId);
   menuScreen.classList.remove('active');
@@ -244,6 +264,7 @@ function startLevel(levelId, snapshot = null) {
   hudDifficulty.className = `diff-badge diff-${cfg.difficulty.toLowerCase()}`;
 
   renderer.resize();
+  playLevelTransition(cfg);
   lastFrameTime = performance.now();
   if (animFrameId) cancelAnimationFrame(animFrameId);
   animFrameId = requestAnimationFrame(gameLoop);
