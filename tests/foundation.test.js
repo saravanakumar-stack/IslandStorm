@@ -39,6 +39,41 @@ test('InputController normalizes diagonal movement, handles actions, and resets 
   assert.equal(input.isGatherHeld(), false);
 });
 
+test('InputController supports mobile touch joystick, D-pad, and F1-F8 function keys', () => {
+  const actions = [];
+  let fnPrevented = false;
+  const input = new InputController({
+    window: null,
+    isGameplayActive: () => true,
+    onAction: (code) => actions.push(code)
+  });
+
+  // Analog touch joystick clamping & normalization
+  input.setTouchMove(2, 2);
+  const joy = input.getMovementVector();
+  assert.ok(Math.abs(Math.hypot(joy.moveX, joy.moveY) - 1) < 1e-6);
+
+  input.setTouchMove(0, 0);
+  assert.deepEqual(input.getMovementVector(), { moveX: 0, moveY: 0 });
+
+  // D-pad directional holds
+  input.setDirectionHeld('right', true);
+  input.setDirectionHeld('up', true);
+  const dpad = input.getMovementVector();
+  assert.ok(dpad.moveX > 0 && dpad.moveY < 0);
+  assert.ok(Math.abs(Math.hypot(dpad.moveX, dpad.moveY) - 1) < 1e-6);
+
+  // Function keys F1-F8 prevent default and fire actions
+  input.handleKeyDown({ code: 'F1', repeat: false, preventDefault: () => { fnPrevented = true; } });
+  input.handleKeyDown({ code: 'F5', repeat: false, preventDefault: () => {} });
+  input.handleKeyDown({ code: 'F8', repeat: false, preventDefault: () => {} });
+  assert.equal(fnPrevented, true);
+  assert.deepEqual(actions, ['F1', 'F5', 'F8']);
+
+  input.reset();
+  assert.deepEqual(input.getMovementVector(), { moveX: 0, moveY: 0 });
+});
+
 test('collision helpers detect overlaps, push out circles, and clamp to island ellipse', () => {
   assert.equal(circlesOverlap(0, 0, 10, 15, 0, 10), true);
   assert.equal(circlesOverlap(0, 0, 10, 25, 0, 10), false);

@@ -9,12 +9,22 @@ const PREVENT_DEFAULT_CODES = new Set([
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
-  'ArrowRight'
+  'ArrowRight',
+  'F1',
+  'F2',
+  'F3',
+  'F4',
+  'F5',
+  'F6',
+  'F7',
+  'F8'
 ]);
 
 export class InputController {
   constructor(options = {}) {
     this.keys = new Set();
+    this.dpadDirs = new Set();
+    this.touchMove = { x: 0, y: 0 };
     this.holdGather = false;
     this.isGameplayActive = options.isGameplayActive || (() => true);
     this.onAction = options.onAction || (() => {});
@@ -48,8 +58,27 @@ export class InputController {
     this.holdGather = Boolean(held);
   }
 
+  setTouchMove(x = 0, y = 0) {
+    const mag = Math.hypot(x, y);
+    if (mag > 1) {
+      this.touchMove.x = x / mag;
+      this.touchMove.y = y / mag;
+    } else {
+      this.touchMove.x = Number(x) || 0;
+      this.touchMove.y = Number(y) || 0;
+    }
+  }
+
+  setDirectionHeld(dir, held) {
+    if (held) this.dpadDirs.add(dir);
+    else this.dpadDirs.delete(dir);
+  }
+
   reset() {
     this.keys.clear();
+    this.dpadDirs.clear();
+    this.touchMove.x = 0;
+    this.touchMove.y = 0;
     this.holdGather = false;
   }
 
@@ -75,11 +104,14 @@ export class InputController {
 
   getMovementVector() {
     let moveX =
-      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
-      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+      (this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.dpadDirs.has('right') ? 1 : 0) -
+      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.dpadDirs.has('left') ? 1 : 0);
     let moveY =
-      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) -
-      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.dpadDirs.has('down') ? 1 : 0) -
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.dpadDirs.has('up') ? 1 : 0);
+
+    moveX += this.touchMove.x;
+    moveY += this.touchMove.y;
 
     const mag = Math.hypot(moveX, moveY);
     if (mag > 1) {

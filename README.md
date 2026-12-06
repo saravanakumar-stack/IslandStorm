@@ -8,12 +8,12 @@ A 3-level tropical survival and hurricane defense HTML5 Canvas game built with z
 3. **Level 3 – Ultimate Hurricane (Hard)**: Scarce resources, extreme hurricane winds, lightning strikes, rising floodwater, surging ocean waves, full defensive network, and an Epic Victory Sequence.
 
 ## Controls
-- **Move**: `W A S D` or Arrow Keys
-- **Gather Resource**: Hold `Space` / `F`, hold the HUD Gather button, or click & hold near a node
-- **Eat / Drink**: `Q` (Eat Food) / `E` (Drink Water)
-- **Craft / Build**: `1` Basic/Reinforce Shelter, `2` Wooden Barricade, `3` Sea Breakwater, `4` Lightning Rod
-- **Repair**: `R` (uses 1 Wood to restore structure durability)
-- **Pause**: `P` or `Escape`
+- **Move**: `W A S D`, Arrow Keys, or **Mobile Touch Joystick / D-Pad**
+- **Gather Resource**: Hold `Space` / `F`, hold the **Gather** touch/HUD button, or tap & hold near a node
+- **Eat / Drink**: `Q` / `F6` (Eat Food) · `E` / `F7` (Drink Water)
+- **Craft / Build Function Keys**: `1` / `F1` Basic or Reinforce Shelter · `2` / `F2` Wooden Barricade · `3` / `F3` Sea Breakwater · `4` / `F4` Lightning Rod
+- **Repair**: `R` / `F5` (uses 1 Wood to restore structure durability)
+- **Pause**: `P` / `F8` / `Escape` · Toggle desktop touch overlay with `🎮 Touch`
 
 ## Local Development & Testing
 ```bash

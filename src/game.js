@@ -27,6 +27,8 @@ const hudDifficulty = document.getElementById('hud-difficulty');
 const hudWeatherPhase = document.getElementById('hud-weather-phase');
 const hudTimer = document.getElementById('hud-timer');
 const hudStormProgress = document.getElementById('hud-storm-progress');
+const canvasStage = document.querySelector('.canvas-stage');
+const btnTouchToggle = document.getElementById('btn-touch-toggle');
 const btnPause = document.getElementById('btn-pause');
 const volumeSlider = document.getElementById('volume-slider');
 const btnMute = document.getElementById('btn-mute');
@@ -69,6 +71,13 @@ const costBreakwater = document.getElementById('cost-breakwater');
 const btnRod = document.getElementById('btn-build-rod');
 const costRod = document.getElementById('cost-rod');
 const btnRepair = document.getElementById('btn-repair');
+const touchJoystick = document.getElementById('touch-joystick');
+const joystickKnob = document.getElementById('joystick-knob');
+const mobGather = document.getElementById('mob-gather');
+const mobEat = document.getElementById('mob-eat');
+const mobDrink = document.getElementById('mob-drink');
+const mobRepair = document.getElementById('mob-repair');
+const mobPause = document.getElementById('mob-pause');
 
 // Outcome modal
 const outcomeModal = document.getElementById('outcome-modal');
@@ -106,18 +115,21 @@ const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
   onAction: (code) => {
     if (!sim) return;
-    if ((code === 'Escape' || code === 'KeyP') && sim.status === 'playing' && !outcomeShown) {
+    if ((code === 'Escape' || code === 'KeyP' || code === 'F8') && sim.status === 'playing' && !outcomeShown) {
       togglePause();
       return;
     }
     if (paused || sim.status !== 'playing') return;
-    if (code === 'Digit1') sim.buildStructure('shelter');
-    if (code === 'Digit2') sim.buildStructure('barricade');
-    if (code === 'Digit3') sim.buildStructure('breakwater');
-    if (code === 'Digit4') sim.buildStructure('lightning_rod');
-    if (code === 'KeyR') sim.repairNearest();
-    if (code === 'KeyQ') sim.consumeFood();
-    if (code === 'KeyE') sim.consumeWater();
+    if (code === 'Digit1' || code === 'F1') tryBuild('shelter', btnShelter);
+    if (code === 'Digit2' || code === 'F2') tryBuild('barricade', btnBarricade);
+    if (code === 'Digit3' || code === 'F3') tryBuild('breakwater', btnBreakwater);
+    if (code === 'Digit4' || code === 'F4') tryBuild('lightning_rod', btnRod);
+    if (code === 'KeyR' || code === 'F5') {
+      const res = sim.repairNearest();
+      triggerActionBtnFeedback(btnRepair, res.ok);
+    }
+    if (code === 'KeyQ' || code === 'F6') sim.consumeFood();
+    if (code === 'KeyE' || code === 'F7') sim.consumeWater();
   }
 });
 input.attach();
@@ -513,10 +525,15 @@ function updateHud() {
 
   const hasDamaged = sim.structures.some((s) => s.hp < s.maxHp);
   const needsUrgentRepair = sim.structures.some((s) => s.hp < s.maxHp * 0.6);
-  btnRepair.disabled = !hasDamaged || sim.inventory.wood < 1;
+  const repairDisabled = !hasDamaged || sim.inventory.wood < 1;
+  btnRepair.disabled = repairDisabled;
   btnRepair.classList.toggle('urgent', needsUrgentRepair && sim.inventory.wood >= 1);
   btnEat.disabled = sim.inventory.food <= 0;
   btnDrink.disabled = sim.inventory.water <= 0;
+
+  if (mobEat) mobEat.disabled = btnEat.disabled;
+  if (mobDrink) mobDrink.disabled = btnDrink.disabled;
+  if (mobRepair) mobRepair.disabled = repairDisabled;
 
   const nearNode = sim.player.nearestGatherableId
     ? sim.resources.find((r) => r.id === sim.player.nearestGatherableId)
@@ -526,6 +543,9 @@ function updateHud() {
     gatherSmall.textContent = nearNode ? `Gather ${nearNode.type}` : 'Hold near node';
   }
   btnGather.classList.toggle('ready', Boolean(nearNode));
+  if (mobGather) {
+    mobGather.classList.toggle('ready', Boolean(nearNode));
+  }
 }
 
 function gameLoop(now) {
@@ -586,6 +606,11 @@ testUnlockToggle.addEventListener('change', () => {
 resetSaveBtn.addEventListener('click', () => {
   saveManager.reset();
   renderMenu();
+});
+
+btnTouchToggle.addEventListener('click', () => {
+  const active = canvasStage.classList.toggle('force-touch');
+  btnTouchToggle.textContent = active ? '🎮 Touch ON' : '🎮 Touch';
 });
 
 btnPause.addEventListener('click', () => togglePause());
@@ -656,6 +681,85 @@ for (const btn of [btnShelter, btnBarricade, btnBreakwater, btnRod]) {
 }
 
 btnGather.addEventListener('pointerdown', () => input.setGatherHeld(true));
+
+// Mobile function buttons & analog virtual joystick
+if (mobGather) {
+  mobGather.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    input.setGatherHeld(true);
+    mobGather.classList.add('active-hold');
+  });
+  const releaseMobGather = () => {
+    input.setGatherHeld(false);
+    mobGather.classList.remove('active-hold');
+  };
+  mobGather.addEventListener('pointerup', releaseMobGather);
+  mobGather.addEventListener('pointercancel', releaseMobGather);
+  window.addEventListener('pointerup', releaseMobGather);
+}
+if (mobEat) mobEat.addEventListener('click', () => sim && sim.consumeFood());
+if (mobDrink) mobDrink.addEventListener('click', () => sim && sim.consumeWater());
+if (mobRepair) {
+  mobRepair.addEventListener('click', () => {
+    if (!sim) return;
+    const res = sim.repairNearest();
+    triggerActionBtnFeedback(btnRepair, res.ok);
+  });
+}
+if (mobPause) mobPause.addEventListener('click', () => togglePause());
+
+for (const btn of document.querySelectorAll('.dpad-btn[data-dir]')) {
+  const dir = btn.getAttribute('data-dir');
+  const startDir = (e) => {
+    e.preventDefault();
+    input.setDirectionHeld(dir, true);
+  };
+  const stopDir = () => input.setDirectionHeld(dir, false);
+  btn.addEventListener('pointerdown', startDir);
+  btn.addEventListener('pointerup', stopDir);
+  btn.addEventListener('pointercancel', stopDir);
+  btn.addEventListener('pointerleave', stopDir);
+}
+
+if (touchJoystick && joystickKnob) {
+  let joyPointerId = null;
+  const maxRadius = 30;
+  const updateJoystick = (clientX, clientY) => {
+    const rect = touchJoystick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxRadius) {
+      dx = (dx / dist) * maxRadius;
+      dy = (dy / dist) * maxRadius;
+    }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    input.setTouchMove(dx / maxRadius, dy / maxRadius);
+  };
+  const resetJoystick = () => {
+    joyPointerId = null;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    input.setTouchMove(0, 0);
+  };
+  touchJoystick.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    touchJoystick.setPointerCapture?.(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  touchJoystick.addEventListener('pointermove', (e) => {
+    if (joyPointerId !== e.pointerId) return;
+    updateJoystick(e.clientX, e.clientY);
+  });
+  touchJoystick.addEventListener('pointerup', (e) => {
+    if (joyPointerId === e.pointerId) resetJoystick();
+  });
+  touchJoystick.addEventListener('pointercancel', (e) => {
+    if (joyPointerId === e.pointerId) resetJoystick();
+  });
+}
 canvas.addEventListener('pointerdown', (e) => {
   if (!sim || sim.status !== 'playing' || paused) return;
   const world = renderer.viewportToWorld(e.clientX, e.clientY);

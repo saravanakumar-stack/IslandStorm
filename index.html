@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>IslandStorm — Tropical Survival & Hurricane Defense</title>
   <link rel="icon" href="favicon.ico" />
   <link rel="stylesheet" href="styles.css" />
@@ -32,7 +32,7 @@
         <div id="level-cards" class="level-grid"></div>
 
         <footer class="menu-footer">
-          <span>Controls: <strong>WASD / Arrows</strong> Move · <strong>Hold Space / F</strong> Gather · <strong>Q / E</strong> Eat / Drink · <strong>1-4</strong> Build · <strong>R</strong> Repair</span>
+          <span>Desktop: <strong>WASD / Arrows</strong> Move · <strong>Space / F</strong> Gather · <strong>Q / E / R</strong> Eat / Drink / Repair · <strong>1-4 / F1-F8</strong> Function Keys · Mobile: <strong>On-Screen Touch Pad &amp; Function Keys</strong></span>
         </footer>
       </div>
     </section>
@@ -62,7 +62,8 @@
           </div>
 
           <div class="hud-controls">
-            <button id="btn-pause" class="btn-hud" type="button" title="Pause Game (P / Esc)" aria-label="Pause or resume game">⏸ Pause</button>
+            <button id="btn-touch-toggle" class="btn-hud" type="button" title="Toggle On-Screen Mobile Controls" aria-label="Toggle on-screen touch controls">🎮 Touch</button>
+            <button id="btn-pause" class="btn-hud" type="button" title="Pause Game (P / F8 / Esc)" aria-label="Pause or resume game">⏸ Pause</button>
             <label class="volume-control" title="Master Volume">
               <span aria-hidden="true">🎚</span>
               <input id="volume-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" />
@@ -136,30 +137,73 @@
             <small>Hold near node</small>
           </button>
           <button id="btn-build-shelter" class="action-btn" type="button" data-structure="shelter">
-            <span class="hotkey">1</span>
+            <span class="hotkey">1 / F1</span>
             <strong id="label-shelter">Basic Shelter</strong>
             <small id="cost-shelter">4W · 1S</small>
           </button>
           <button id="btn-build-barricade" class="action-btn" type="button" data-structure="barricade">
-            <span class="hotkey">2</span>
+            <span class="hotkey">2 / F2</span>
             <strong>Barricade</strong>
             <small id="cost-barricade">3W · 1S</small>
           </button>
           <button id="btn-build-breakwater" class="action-btn" type="button" data-structure="breakwater">
-            <span class="hotkey">3</span>
+            <span class="hotkey">3 / F3</span>
             <strong>Breakwater</strong>
             <small id="cost-breakwater">3W · 3S</small>
           </button>
           <button id="btn-build-rod" class="action-btn" type="button" data-structure="lightning_rod">
-            <span class="hotkey">4</span>
+            <span class="hotkey">4 / F4</span>
             <strong>Lightning Rod</strong>
             <small id="cost-rod">3W · 3S</small>
           </button>
           <button id="btn-repair" class="action-btn repair-btn" type="button">
-            <span class="hotkey">R</span>
+            <span class="hotkey">R / F5</span>
             <strong>Repair</strong>
             <small>1 Wood (+45 HP)</small>
           </button>
+        </div>
+
+        <!-- MOBILE TOUCH JOYSTICK & FUNCTION KEYS -->
+        <div id="mobile-controls" class="mobile-controls" aria-label="Mobile touch controls">
+          <div class="touch-pad-group">
+            <div id="touch-joystick" class="touch-joystick" role="application" aria-label="Movement joystick">
+              <div class="joystick-cross" aria-hidden="true">
+                <span>▲</span><span>◀</span><span>▶</span><span>▼</span>
+              </div>
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+            <div class="dpad-mini" aria-label="Directional pad">
+              <button class="dpad-btn" type="button" data-dir="up" aria-label="Move Up">▲</button>
+              <div class="dpad-mid">
+                <button class="dpad-btn" type="button" data-dir="left" aria-label="Move Left">◀</button>
+                <button class="dpad-btn" type="button" data-dir="down" aria-label="Move Down">▼</button>
+                <button class="dpad-btn" type="button" data-dir="right" aria-label="Move Right">▶</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mobile-fn-keys" aria-label="Mobile function keys">
+            <button id="mob-gather" class="fn-btn fn-primary" type="button">
+              <span>HOLD</span>
+              <strong>Gather</strong>
+            </button>
+            <button id="mob-eat" class="fn-btn" type="button">
+              <span>F6 · Q</span>
+              <strong>Eat</strong>
+            </button>
+            <button id="mob-drink" class="fn-btn" type="button">
+              <span>F7 · E</span>
+              <strong>Drink</strong>
+            </button>
+            <button id="mob-repair" class="fn-btn" type="button">
+              <span>F5 · R</span>
+              <strong>Repair</strong>
+            </button>
+            <button id="mob-pause" class="fn-btn" type="button">
+              <span>F8 · P</span>
+              <strong>Pause</strong>
+            </button>
+          </div>
         </div>
 
         <!-- LEVEL TRANSITION BANNER -->
