@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IslandStorm — Tropical Survival & Hurricane Defense</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- LEVEL SELECT / TITLE SCREEN -->
+    <section id="menu-screen" class="screen active">
+      <div class="menu-container">
+        <header class="menu-header">
+          <div class="logo-badge">ISLANDSTORM</div>
+          <h1>Survive the Gathering Storm</h1>
+          <p class="subtitle">
+            Gather island resources, fortify your camp, and endure three escalating tropical storms.
+          </p>
+          <div class="campaign-summary">
+            <span id="campaign-stars">Campaign Stars: 0 / 9 ★</span>
+            <label class="toggle-pill" title="Unlock all 3 levels immediately for independent testing">
+              <input type="checkbox" id="test-unlock-toggle" />
+              <span>Unlock All Levels (Test Mode)</span>
+            </label>
+            <button id="btn-reset-save" class="btn-ghost btn-sm" type="button">Reset Save</button>
+          </div>
+        </header>
+
+        <div id="level-cards" class="level-grid"></div>
+
+        <footer class="menu-footer">
+          <span>Controls: <strong>WASD / Arrows</strong> Move · <strong>Hold Space / F</strong> Gather · <strong>Q / E</strong> Eat / Drink · <strong>1-4</strong> Build · <strong>R</strong> Repair</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="game-screen" class="screen">
+      <div class="canvas-stage">
+        <canvas id="game-canvas" width="1200" height="760"></canvas>
+
+        <!-- TOP HUD -->
+        <div class="hud-top">
+          <div class="hud-chip level-pill">
+            <span id="hud-level-code">LEVEL 1</span>
+            <strong id="hud-level-title">Island Survival</strong>
+            <span id="hud-difficulty" class="diff-badge diff-easy">EASY</span>
+          </div>
+
+          <div class="hud-chip storm-meter">
+            <div class="storm-meta">
+              <span id="hud-weather-phase">Sunlit Breeze</span>
+              <span id="hud-timer">00:00 / 01:15</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-storm-progress" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-controls">
+            <button id="btn-mute" class="btn-hud" type="button" title="Toggle Audio">🔊 Sound</button>
+            <button id="btn-back-menu" class="btn-hud" type="button">☰ Levels</button>
+          </div>
+        </div>
+
+        <!-- LEFT HUD: VITALS & INVENTORY -->
+        <aside class="hud-left">
+          <div class="panel">
+            <h3>Survivor Vitals</h3>
+            <div class="vital-row">
+              <span>❤️ Health</span>
+              <span id="val-health">100%</span>
+            </div>
+            <div class="bar-track"><div id="bar-health" class="bar-fill hp"></div></div>
+
+            <div class="vital-row">
+              <span>🥥 Hunger</span>
+              <span id="val-hunger">88%</span>
+            </div>
+            <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger"></div></div>
+
+            <div class="vital-row">
+              <span>💧 Thirst</span>
+              <span id="val-thirst">86%</span>
+            </div>
+            <div class="bar-track"><div id="bar-thirst" class="bar-fill thirst"></div></div>
+
+            <div class="consume-actions">
+              <button id="btn-eat" class="btn-mini" type="button">[Q] Eat</button>
+              <button id="btn-drink" class="btn-mini" type="button">[E] Drink</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Supplies</h3>
+            <div class="inv-grid">
+              <div class="inv-item"><span>🪵 Wood</span><strong id="inv-wood">0</strong></div>
+              <div class="inv-item"><span>🥥 Food</span><strong id="inv-food">0</strong></div>
+              <div class="inv-item"><span>💧 Water</span><strong id="inv-water">0</strong></div>
+            </div>
+            <div id="shelter-status" class="shelter-status">No shelter built</div>
+          </div>
+
+          <div id="tutorial-box" class="panel tutorial-panel">
+            <h3>Guide</h3>
+            <p id="tutorial-text"></p>
+          </div>
+        </aside>
+
+        <!-- RIGHT HUD: OBJECTIVES & ALERTS -->
+        <aside class="hud-right">
+          <div class="panel">
+            <h3>Survival Objectives</h3>
+            <ul id="objectives-list" class="objectives-list"></ul>
+          </div>
+          <div id="alerts-feed" class="alerts-feed"></div>
+        </aside>
+
+        <!-- BOTTOM DOCK: BUILD & ACTIONS -->
+        <div class="hud-bottom">
+          <button id="btn-gather" class="action-btn gather-btn" type="button">
+            <span class="hotkey">SPACE</span>
+            <strong>Gather</strong>
+            <small>Hold near node</small>
+          </button>
+          <button id="btn-build-shelter" class="action-btn" type="button" data-structure="shelter">
+            <span class="hotkey">1</span>
+            <strong id="label-shelter">Basic Shelter</strong>
+            <small id="cost-shelter">4 Wood</small>
+          </button>
+          <button id="btn-build-barricade" class="action-btn" type="button" data-structure="barricade">
+            <span class="hotkey">2</span>
+            <strong>Barricade</strong>
+            <small>3 Wood</small>
+          </button>
+          <button id="btn-build-breakwater" class="action-btn" type="button" data-structure="breakwater">
+            <span class="hotkey">3</span>
+            <strong>Breakwater</strong>
+            <small>4 Wood</small>
+          </button>
+          <button id="btn-build-rod" class="action-btn" type="button" data-structure="lightning_rod">
+            <span class="hotkey">4</span>
+            <strong>Lightning Rod</strong>
+            <small>5 Wood</small>
+          </button>
+          <button id="btn-repair" class="action-btn repair-btn" type="button">
+            <span class="hotkey">R</span>
+            <strong>Repair</strong>
+            <small>1 Wood (+45 HP)</small>
+          </button>
+        </div>
+
+        <!-- LEVEL TRANSITION / VICTORY / DEFEAT MODAL -->
+        <div id="outcome-modal" class="modal hidden">
+          <div class="modal-card" id="outcome-card">
+            <div id="outcome-badge" class="outcome-badge">LEVEL COMPLETE</div>
+            <h2 id="outcome-title">Island Survival Complete!</h2>
+            <p id="outcome-quote" class="outcome-quote"></p>
+            <div id="outcome-stars" class="outcome-stars">★★★</div>
+            <div id="outcome-stats" class="outcome-stats"></div>
+            <div class="modal-actions">
+              <button id="btn-next-level" class="btn-primary" type="button">Continue to Next Level →</button>
+              <button id="btn-retry-level" class="btn-secondary" type="button">Replay Level</button>
+              <button id="btn-modal-menu" class="btn-ghost" type="button">Level Select</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

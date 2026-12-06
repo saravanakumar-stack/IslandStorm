@@ -1,0 +1,10 @@
+{
+  "name": "island-storm",
+  "version": "1.0.0",
+  "description": "IslandStorm - 3-Level Tropical Survival & Hurricane Defense Game",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

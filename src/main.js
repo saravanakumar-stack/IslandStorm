@@ -1,0 +1,432 @@
+import { getAllLevelConfigs, getLevelConfig, STRUCTURE_CATALOG } from './levels.js';
+import { SaveManager } from './storage.js';
+import { AudioManager } from './audio.js';
+import { GameSimulation } from './simulation.js';
+import { CanvasRenderer } from './renderer.js';
+
+const saveManager = new SaveManager();
+const audio = new AudioManager(saveManager.data.muted);
+
+const menuScreen = document.getElementById('menu-screen');
+const gameScreen = document.getElementById('game-screen');
+const levelCardsEl = document.getElementById('level-cards');
+const campaignStarsEl = document.getElementById('campaign-stars');
+const testUnlockToggle = document.getElementById('test-unlock-toggle');
+const resetSaveBtn = document.getElementById('btn-reset-save');
+
+const canvas = document.getElementById('game-canvas');
+const renderer = new CanvasRenderer(canvas);
+
+// HUD elements
+const hudLevelCode = document.getElementById('hud-level-code');
+const hudLevelTitle = document.getElementById('hud-level-title');
+const hudDifficulty = document.getElementById('hud-difficulty');
+const hudWeatherPhase = document.getElementById('hud-weather-phase');
+const hudTimer = document.getElementById('hud-timer');
+const hudStormProgress = document.getElementById('hud-storm-progress');
+const btnMute = document.getElementById('btn-mute');
+const btnBackMenu = document.getElementById('btn-back-menu');
+
+const valHealth = document.getElementById('val-health');
+const valHunger = document.getElementById('val-hunger');
+const valThirst = document.getElementById('val-thirst');
+const barHealth = document.getElementById('bar-health');
+const barHunger = document.getElementById('bar-hunger');
+const barThirst = document.getElementById('bar-thirst');
+
+const invWood = document.getElementById('inv-wood');
+const invFood = document.getElementById('inv-food');
+const invWater = document.getElementById('inv-water');
+const shelterStatusEl = document.getElementById('shelter-status');
+const tutorialBox = document.getElementById('tutorial-box');
+const tutorialText = document.getElementById('tutorial-text');
+const objectivesList = document.getElementById('objectives-list');
+const alertsFeed = document.getElementById('alerts-feed');
+
+const btnEat = document.getElementById('btn-eat');
+const btnDrink = document.getElementById('btn-drink');
+const btnGather = document.getElementById('btn-gather');
+const btnShelter = document.getElementById('btn-build-shelter');
+const labelShelter = document.getElementById('label-shelter');
+const costShelter = document.getElementById('cost-shelter');
+const btnBarricade = document.getElementById('btn-build-barricade');
+const btnBreakwater = document.getElementById('btn-build-breakwater');
+const btnRod = document.getElementById('btn-build-rod');
+const btnRepair = document.getElementById('btn-repair');
+
+// Outcome modal
+const outcomeModal = document.getElementById('outcome-modal');
+const outcomeCard = document.getElementById('outcome-card');
+const outcomeBadge = document.getElementById('outcome-badge');
+const outcomeTitle = document.getElementById('outcome-title');
+const outcomeQuote = document.getElementById('outcome-quote');
+const outcomeStars = document.getElementById('outcome-stars');
+const outcomeStats = document.getElementById('outcome-stats');
+const btnNextLevel = document.getElementById('btn-next-level');
+const btnRetryLevel = document.getElementById('btn-retry-level');
+const btnModalMenu = document.getElementById('btn-modal-menu');
+
+let sim = null;
+let animFrameId = null;
+let lastFrameTime = 0;
+let outcomeShown = false;
+let holdGatherButton = false;
+
+const keys = new Set();
+
+function formatSeconds(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function renderStars(count) {
+  return '★'.repeat(count) + '☆'.repeat(3 - count);
+}
+
+function renderMenu() {
+  campaignStarsEl.textContent = `Campaign Stars: ${saveManager.getTotalStars()} / 9 ★`;
+  testUnlockToggle.checked = saveManager.data.testModeUnlockAll;
+
+  levelCardsEl.innerHTML = '';
+  const featuresByLevel = {
+    1: ['Movement & resource gathering', 'Wood, Food & Water survival', 'Basic Shelter & passing squall'],
+    2: ['Stronger winds & heavy rain', 'Shelter damage & Wooden Barricades', 'Falling debris & mud hazards'],
+    3: ['Extreme wind, lightning & flooding', 'Breakwaters & Lightning Rods', 'Final Hurricane & Epic Victory']
+  };
+
+  for (const lvl of getAllLevelConfigs()) {
+    const unlocked = saveManager.isLevelUnlocked(lvl.id);
+    const prog = saveManager.data.levels[lvl.id];
+
+    const card = document.createElement('article');
+    card.className = `level-card${unlocked ? '' : ' locked'}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="level-code">${lvl.code}</span>
+        <span class="diff-badge diff-${lvl.difficulty.toLowerCase()}">${lvl.difficulty}</span>
+      </div>
+      <h2>${lvl.title}</h2>
+      <p>${lvl.subtitle}</p>
+      <ul class="level-features">
+        ${featuresByLevel[lvl.id].map((f) => `<li>• ${f}</li>`).join('')}
+      </ul>
+      <div class="card-meta">
+        <span>${prog.completed ? renderStars(prog.stars) : unlocked ? 'Ready to Play' : '🔒 Locked'}</span>
+        <span>${prog.bestTime !== null ? `Best: ${formatSeconds(prog.bestTime)}` : `${lvl.durationSeconds}s Storm`}</span>
+      </div>
+      <button class="btn-primary" type="button" ${unlocked ? '' : 'disabled'} data-play-level="${lvl.id}">
+        ${unlocked ? (prog.completed ? `Replay ${lvl.code}` : `Play ${lvl.code}`) : 'Complete Previous Level'}
+      </button>
+    `;
+    levelCardsEl.appendChild(card);
+  }
+}
+
+function showMenu() {
+  if (animFrameId) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
+  }
+  audio.updateStormAmbience(0, 0, false);
+  outcomeModal.classList.add('hidden');
+  gameScreen.classList.remove('active');
+  menuScreen.classList.add('active');
+  renderMenu();
+}
+
+function startLevel(levelId) {
+  const cfg = getLevelConfig(levelId);
+  menuScreen.classList.remove('active');
+  gameScreen.classList.add('active');
+  outcomeModal.classList.add('hidden');
+  outcomeCard.classList.remove('epic-victory');
+  outcomeShown = false;
+  holdGatherButton = false;
+
+  audio.startAmbient();
+  updateMuteButton();
+
+  sim = new GameSimulation(cfg.id, {
+    callbacks: {
+      gather: ({ resource }) => audio.playGather(resource),
+      build: () => audio.playBuild(),
+      repair: () => audio.playRepair(),
+      damage: () => audio.playDamage(),
+      thunder: () => audio.playThunder(),
+      wave: () => audio.playWave(),
+      victory: (stats) => handleVictory(stats),
+      defeat: ({ reason }) => handleDefeat(reason)
+    }
+  });
+
+  hudLevelCode.textContent = cfg.code;
+  hudLevelTitle.textContent = cfg.title;
+  hudDifficulty.textContent = cfg.difficulty;
+  hudDifficulty.className = `diff-badge diff-${cfg.difficulty.toLowerCase()}`;
+
+  lastFrameTime = performance.now();
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function handleVictory(stats) {
+  const result = saveManager.recordVictory(sim.levelId, stats);
+
+  if (sim.levelId === 3) {
+    audio.playEpicVictory();
+    // Let the sunrise/rainbow/confetti celebration play briefly before modal
+    setTimeout(() => showVictoryModal(stats, result, true), 1650);
+  } else {
+    audio.playLevelComplete();
+    showVictoryModal(stats, result, false);
+  }
+}
+
+function showVictoryModal(stats, result, isEpic) {
+  if (outcomeShown) return;
+  outcomeShown = true;
+  outcomeCard.classList.toggle('epic-victory', isEpic);
+  outcomeBadge.textContent = isEpic ? 'ULTIMATE VICTORY' : 'LEVEL COMPLETE';
+  outcomeBadge.className = `outcome-badge${isEpic ? ' epic' : ''}`;
+  outcomeTitle.textContent = isEpic
+    ? 'You Survived the Ultimate Hurricane!'
+    : `${sim.config.code}: ${sim.config.title} Cleared!`;
+  outcomeQuote.textContent = sim.config.victoryQuote;
+  outcomeStars.textContent = renderStars(result.stars);
+
+  outcomeStats.innerHTML = `
+    <div><strong>Time Survived:</strong> ${formatSeconds(stats.elapsedTime)}</div>
+    <div><strong>Health Left:</strong> ${stats.healthRemaining}%</div>
+    <div><strong>Shelter Integrity:</strong> ${stats.shelterIntegrity}%</div>
+    <div><strong>Structures Built:</strong> ${stats.structuresBuilt}</div>
+    <div><strong>Repairs Made:</strong> ${stats.repairs}</div>
+    <div><strong>${isEpic ? 'Campaign Stars' : 'Next Level'}:</strong> ${
+      isEpic ? `${saveManager.getTotalStars()} / 9 ★` : `Level ${result.nextLevel} Unlocked`
+    }</div>
+  `;
+
+  if (result.nextLevel) {
+    btnNextLevel.style.display = 'inline-block';
+    btnNextLevel.textContent = `Continue to Level ${result.nextLevel} →`;
+    btnNextLevel.onclick = () => startLevel(result.nextLevel);
+  } else {
+    btnNextLevel.style.display = 'none';
+  }
+
+  outcomeModal.classList.remove('hidden');
+}
+
+function handleDefeat(reason) {
+  if (outcomeShown) return;
+  outcomeShown = true;
+  outcomeCard.classList.remove('epic-victory');
+  outcomeBadge.textContent = 'SURVIVAL FAILED';
+  outcomeBadge.className = 'outcome-badge defeat';
+  outcomeTitle.textContent = `${sim.config.code} Failed`;
+  outcomeQuote.textContent = reason;
+  outcomeStars.textContent = '☆☆☆';
+  const stats = sim.getSummaryStats();
+  outcomeStats.innerHTML = `
+    <div><strong>Time Lasted:</strong> ${formatSeconds(stats.elapsedTime)}</div>
+    <div><strong>Structures Built:</strong> ${stats.structuresBuilt}</div>
+  `;
+  btnNextLevel.style.display = 'none';
+  outcomeModal.classList.remove('hidden');
+}
+
+function updateHud() {
+  if (!sim) return;
+
+  const progressPct = Math.round(sim.getWeatherProgress() * 100);
+  hudWeatherPhase.textContent = sim.weather.phaseLabel;
+  hudWeatherPhase.parentElement.classList.toggle('climax', sim.weather.isClimax);
+  hudTimer.textContent = `${formatSeconds(sim.elapsed)} / ${formatSeconds(sim.config.durationSeconds)}`;
+  hudStormProgress.style.width = `${progressPct}%`;
+
+  const hp = Math.round(sim.player.health);
+  const hu = Math.round(sim.player.hunger);
+  const th = Math.round(sim.player.thirst);
+  valHealth.textContent = `${hp}%`;
+  valHunger.textContent = `${hu}%`;
+  valThirst.textContent = `${th}%`;
+  barHealth.style.width = `${hp}%`;
+  barHunger.style.width = `${hu}%`;
+  barThirst.style.width = `${th}%`;
+
+  invWood.textContent = sim.inventory.wood;
+  invFood.textContent = sim.inventory.food;
+  invWater.textContent = sim.inventory.water;
+
+  const shelter = sim.getShelter();
+  if (!shelter) {
+    shelterStatusEl.textContent = 'No shelter built yet';
+  } else {
+    const label = shelter.upgraded ? 'Reinforced Shelter' : 'Basic Shelter';
+    shelterStatusEl.textContent = `${label}: ${Math.round(shelter.hp)}/${shelter.maxHp} HP${
+      sim.player.inShelter ? ' (Sheltered)' : ''
+    }`;
+  }
+
+  const hint = sim.getActiveTutorialHint();
+  tutorialBox.style.display = hint ? 'flex' : 'none';
+  tutorialText.textContent = hint;
+
+  // Objectives
+  const objs = sim.getObjectivesStatus();
+  objectivesList.innerHTML = objs
+    .map((o) => {
+      const progressText = o.type === 'survive_time' ? `${o.current}%` : `${o.current}/${o.target}`;
+      return `<li class="${o.done ? 'done' : ''}"><span>${o.done ? '✓' : '○'} ${o.label}</span><strong>${progressText}</strong></li>`;
+    })
+    .join('');
+
+  // Alerts
+  alertsFeed.innerHTML = sim.alerts
+    .map((a) => `<div class="alert-toast ${a.severity}">${a.text}</div>`)
+    .join('');
+
+  // Build dock availability
+  const shelterCheck = sim.canBuild('shelter');
+  if (shelter && sim.config.allowShelterUpgrade) {
+    labelShelter.textContent = shelter.upgraded ? 'Shelter Maxed' : 'Reinforce';
+    costShelter.textContent = shelter.upgraded
+      ? 'Reinforced'
+      : `${STRUCTURE_CATALOG.shelter.upgradeCost.wood} Wood`;
+  } else {
+    labelShelter.textContent = 'Basic Shelter';
+    costShelter.textContent = `${STRUCTURE_CATALOG.shelter.cost.wood} Wood`;
+  }
+  btnShelter.disabled = !shelterCheck.ok;
+
+  btnBarricade.disabled = !sim.canBuild('barricade').ok;
+  btnBarricade.title = sim.config.allowedStructures.includes('barricade')
+    ? STRUCTURE_CATALOG.barricade.description
+    : 'Unlocked in Level 2';
+
+  btnBreakwater.disabled = !sim.canBuild('breakwater').ok;
+  btnBreakwater.title = sim.config.allowedStructures.includes('breakwater')
+    ? STRUCTURE_CATALOG.breakwater.description
+    : 'Unlocked in Level 3';
+
+  btnRod.disabled = !sim.canBuild('lightning_rod').ok;
+  btnRod.title = sim.config.allowedStructures.includes('lightning_rod')
+    ? STRUCTURE_CATALOG.lightning_rod.description
+    : 'Unlocked in Level 3';
+
+  const hasDamaged = sim.structures.some((s) => s.hp < s.maxHp);
+  btnRepair.disabled = !hasDamaged || sim.inventory.wood < 1;
+  btnEat.disabled = sim.inventory.food <= 0;
+  btnDrink.disabled = sim.inventory.water <= 0;
+}
+
+function gameLoop(now) {
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+
+  if (sim) {
+    const moveX =
+      (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) -
+      (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const moveY =
+      (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) -
+      (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+    const gather = keys.has('Space') || keys.has('KeyF') || holdGatherButton;
+
+    sim.step(dt, { moveX, moveY, gather });
+    audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
+    renderer.render(sim, dt);
+    updateHud();
+  }
+
+  animFrameId = requestAnimationFrame(gameLoop);
+}
+
+function updateMuteButton() {
+  btnMute.textContent = audio.muted ? '🔇 Muted' : '🔊 Sound';
+}
+
+// Event bindings
+levelCardsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-play-level]');
+  if (!btn) return;
+  const levelId = Number(btn.getAttribute('data-play-level'));
+  if (saveManager.isLevelUnlocked(levelId)) {
+    startLevel(levelId);
+  }
+});
+
+testUnlockToggle.addEventListener('change', () => {
+  saveManager.setTestModeUnlockAll(testUnlockToggle.checked);
+  renderMenu();
+});
+
+resetSaveBtn.addEventListener('click', () => {
+  saveManager.reset();
+  renderMenu();
+});
+
+btnBackMenu.addEventListener('click', showMenu);
+btnModalMenu.addEventListener('click', showMenu);
+btnRetryLevel.addEventListener('click', () => sim && startLevel(sim.levelId));
+
+btnMute.addEventListener('click', () => {
+  audio.setMuted(!audio.muted);
+  saveManager.setMuted(audio.muted);
+  updateMuteButton();
+});
+
+btnEat.addEventListener('click', () => sim && sim.consumeFood());
+btnDrink.addEventListener('click', () => sim && sim.consumeWater());
+btnShelter.addEventListener('click', () => sim && sim.buildStructure('shelter'));
+btnBarricade.addEventListener('click', () => sim && sim.buildStructure('barricade'));
+btnBreakwater.addEventListener('click', () => sim && sim.buildStructure('breakwater'));
+btnRod.addEventListener('click', () => sim && sim.buildStructure('lightning_rod'));
+btnRepair.addEventListener('click', () => sim && sim.repairNearest());
+
+btnGather.addEventListener('pointerdown', () => { holdGatherButton = true; });
+window.addEventListener('pointerup', () => { holdGatherButton = false; });
+
+window.addEventListener('keydown', (e) => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    if (gameScreen.classList.contains('active')) e.preventDefault();
+  }
+  keys.add(e.code);
+
+  if (!sim || sim.status !== 'playing') return;
+  if (e.repeat) return;
+
+  if (e.code === 'Digit1') sim.buildStructure('shelter');
+  if (e.code === 'Digit2') sim.buildStructure('barricade');
+  if (e.code === 'Digit3') sim.buildStructure('breakwater');
+  if (e.code === 'Digit4') sim.buildStructure('lightning_rod');
+  if (e.code === 'KeyR') sim.repairNearest();
+  if (e.code === 'KeyQ') sim.consumeFood();
+  if (e.code === 'KeyE') sim.consumeWater();
+});
+
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+});
+
+// Expose clean debug/test hook for automated browser verification
+window.__ISLAND_STORM__ = {
+  get sim() { return sim; },
+  saveManager,
+  startLevel,
+  showMenu
+};
+
+// Initialize menu & optional URL query test launch (?level=1|2|3&unlockAll=1)
+const params = new URLSearchParams(window.location.search);
+if (params.get('unlockAll') === '1') {
+  saveManager.setTestModeUnlockAll(true);
+}
+updateMuteButton();
+renderMenu();
+
+const requestedLevel = Number(params.get('level'));
+if (requestedLevel >= 1 && requestedLevel <= 3 && saveManager.isLevelUnlocked(requestedLevel)) {
+  startLevel(requestedLevel);
+}
