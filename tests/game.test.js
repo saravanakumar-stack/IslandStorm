@@ -41,7 +41,7 @@ test('progressive difficulty configuration across levels 1, 2, 3', () => {
 
   // Progressive defensive structure unlocks
   assert.deepEqual(l1.allowedStructures, ['shelter']);
-  assert.deepEqual(l2.allowedStructures, ['shelter', 'barricade']);
+  assert.deepEqual(l2.allowedStructures, ['shelter', 'barricade', 'breakwater']);
   assert.deepEqual(l3.allowedStructures, ['shelter', 'barricade', 'breakwater', 'lightning_rod']);
 });
 
@@ -95,12 +95,12 @@ test('Level 2 (Storm Approaching) shelter damage, barricades, repair, and victor
   sim.inventory.food = 5;
   sim.inventory.water = 5;
 
-  // Build and reinforce shelter + 3 wooden barricades
+  // Build and reinforce shelter + 2 wooden barricades + 1 sea breakwater
   assert.equal(sim.buildStructure('shelter').ok, true);
   assert.equal(sim.buildStructure('shelter').upgraded, true);
   assert.equal(sim.buildStructure('barricade', sim.centerX - 65, sim.centerY).ok, true);
   assert.equal(sim.buildStructure('barricade', sim.centerX + 65, sim.centerY).ok, true);
-  assert.equal(sim.buildStructure('barricade', sim.centerX, sim.centerY + 65).ok, true);
+  assert.equal(sim.buildStructure('breakwater', sim.centerX, sim.centerY + 135).ok, true);
 
   // Simulate storm ticks so shelter takes storm damage, then repair
   for (let i = 0; i < 60; i++) {

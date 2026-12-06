@@ -101,7 +101,8 @@ export const LEVEL_CONFIGS = {
       { id: 'move', text: 'Use WASD or Arrow Keys to move around the island.' },
       { id: 'gather', text: 'Hold Space / F (or Click) near trees, boulders, bushes, and springs to gather Wood, Stones, Food, and Water.' },
       { id: 'build', text: 'Press [1] or click Build Basic Shelter once you have 4 Wood & 1 Stone.' },
-      { id: 'survive', text: 'Stay nourished ([Q] Eat / [E] Drink) and weather the passing rain squall!' }
+      { id: 'vitals', text: 'Keep Hunger & Thirst up with [Q] Eat and [E] Drink, and shelter inside camp!' },
+      { id: 'survive', text: 'Stay near your Basic Shelter and weather the passing rain squall!' }
     ],
     objectives: [
       { id: 'move_player', label: 'Explore the island beach', type: 'moved', target: 1 },
@@ -126,9 +127,9 @@ export const LEVEL_CONFIGS = {
     islandScale: 0.94,
     hungerDrainPerSec: 0.72,
     thirstDrainPerSec: 0.85,
-    startingInventory: { wood: 2, stone: 1, food: 1, water: 1 },
+    startingInventory: { wood: 2, stone: 2, food: 1, water: 1 },
     startingVitals: { health: 100, hunger: 82, thirst: 80 },
-    allowedStructures: ['shelter', 'barricade'],
+    allowedStructures: ['shelter', 'barricade', 'breakwater'],
     allowShelterUpgrade: true,
     resources: {
       woodNodes: 7,
@@ -136,21 +137,21 @@ export const LEVEL_CONFIGS = {
       foodNodes: 4,
       waterNodes: 3,
       yieldRange: { wood: [1, 2], stone: [1, 2], food: [1, 2], water: [1, 2] },
-      respawnSeconds: 28,
-      flotsamInterval: 24
+      respawnSeconds: 22,
+      flotsamInterval: 20
     },
     weather: {
       baseWind: 0.45,
-      peakWind: 0.82,
-      rainIntensity: 0.78,
+      peakWind: 0.85,
+      rainIntensity: 0.82,
       gustInterval: 12,
       gustDuration: 4.5,
       shelterDamagePerSec: 0.75,
       lightningInterval: 0,
       debrisInterval: 6.5,
       puddleCount: 4,
-      waveInterval: 0,
-      maxFloodRatio: 0.08,
+      waveInterval: 22,
+      maxFloodRatio: 0.14,
       phases: [
         { atProgress: 0, label: 'Rising Gale', wind: 0.45, rain: 0.45, darkness: 0.25 },
         { atProgress: 0.3, label: 'Heavy Downpour', wind: 0.64, rain: 0.75, darkness: 0.42 },
@@ -159,13 +160,14 @@ export const LEVEL_CONFIGS = {
       ]
     },
     tutorialSteps: [
-      { id: 'barricades', text: 'Build Wooden Barricades [2] to shield your shelter from wind & falling debris.' },
-      { id: 'repair', text: 'Press [R] near damaged structures to repair them using Wood.' }
+      { id: 'barricades', text: 'Reinforce Shelter [1], build Wooden Barricades [2], and place a Sea Breakwater [3]!' },
+      { id: 'repair', text: 'Press [R] near damaged structures to repair storm wear using Wood.' }
     ],
     objectives: [
       { id: 'build_shelter', label: 'Build a Shelter', type: 'structure_count', structure: 'shelter', target: 1 },
       { id: 'upgrade_shelter', label: 'Reinforce Shelter ([1] again)', type: 'shelter_upgraded', target: 1 },
-      { id: 'build_barricades', label: 'Build Wooden Barricades (3)', type: 'structure_count', structure: 'barricade', target: 3 },
+      { id: 'build_barricades', label: 'Build Wooden Barricades (2)', type: 'structure_count', structure: 'barricade', target: 2 },
+      { id: 'build_breakwater', label: 'Build a Sea Breakwater (1)', type: 'structure_count', structure: 'breakwater', target: 1 },
       { id: 'repair_once', label: 'Repair storm damage (1+)', type: 'repairs', target: 1 },
       { id: 'survive_storm', label: 'Keep Shelter intact through the storm', type: 'survive_time', target: 1 }
     ],
@@ -192,9 +194,9 @@ export const LEVEL_CONFIGS = {
       stoneNodes: 4,
       foodNodes: 3,
       waterNodes: 2,
-      yieldRange: { wood: [1, 2], stone: [1, 2], food: [1, 1], water: [1, 1] },
-      respawnSeconds: 30,
-      flotsamInterval: 14
+      yieldRange: { wood: [1, 2], stone: [1, 2], food: [1, 2], water: [1, 2] },
+      respawnSeconds: 24,
+      flotsamInterval: 12
     },
     weather: {
       baseWind: 0.68,

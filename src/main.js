@@ -139,9 +139,9 @@ function renderMenu() {
 
   levelCardsEl.innerHTML = '';
   const featuresByLevel = {
-    1: ['Movement & resource gathering', 'Wood, Food & Water survival', 'Basic Shelter & passing squall'],
-    2: ['Stronger winds & heavy rain', 'Shelter damage & Wooden Barricades', 'Falling debris & mud hazards'],
-    3: ['Extreme wind, lightning & flooding', 'Breakwaters & Lightning Rods', 'Final Hurricane & Epic Victory']
+    1: ['Tutorial & 4-resource gathering', 'Basic Shelter & vital management', 'Gentle wind & passing rain squall'],
+    2: ['Stronger winds, rain & debris hazards', 'Reinforced Shelter, Barricades & Breakwater', 'Shelter damage & repair survival'],
+    3: ['Extreme hurricane winds, lightning & floods', 'Full defense network & scarce supplies', 'Final Hurricane & Epic Victory Sequence']
   };
 
   for (const lvl of getAllLevelConfigs()) {
@@ -397,7 +397,7 @@ function updateHud() {
   costBreakwater.textContent = formatCost(STRUCTURE_CATALOG.breakwater.cost);
   btnBreakwater.title = sim.config.allowedStructures.includes('breakwater')
     ? STRUCTURE_CATALOG.breakwater.description
-    : 'Unlocked in Level 3';
+    : 'Unlocked in Level 2';
 
   btnRod.disabled = !sim.canBuild('lightning_rod').ok;
   costRod.textContent = formatCost(STRUCTURE_CATALOG.lightning_rod.cost);
