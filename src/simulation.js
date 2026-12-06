@@ -690,7 +690,7 @@ export class GameSimulation {
             dist(s.x, s.y, h.x, h.y) <= STRUCTURE_CATALOG.barricade.protectionRadius
         );
         if (interceptBarricade) {
-          this._damageStructure(interceptBarricade, 6, 'flying debris');
+          this._damageStructure(interceptBarricade, 4, 'flying debris');
         } else {
           const hitStruct = this.structures.find(
             (s) => s.hp > 0 && dist(s.x, s.y, h.x, h.y) <= h.radius + s.radius * 0.5
@@ -715,7 +715,7 @@ export class GameSimulation {
         if (rod) {
           this.stats.lightningGrounded += 1;
           this.addFloatingText(rod.x, rod.y - 34, 'Lightning Grounded!', '#fde047');
-          this._damageStructure(rod, 6, 'lightning surge');
+          this._damageStructure(rod, 5, 'lightning surge');
           this.particles.push({ kind: 'bolt', x: rod.x, y: rod.y, life: 0.32, maxLife: 0.32, grounded: true });
         } else {
           this.particles.push({ kind: 'bolt', x: h.x, y: h.y, life: 0.32, maxLife: 0.32, grounded: false });
@@ -774,7 +774,7 @@ export class GameSimulation {
       if (blockingBreakwater && !w.hitStructures.has(blockingBreakwater.id)) {
         w.hitStructures.add(blockingBreakwater.id);
         this.stats.wavesBlocked += 1;
-        this._damageStructure(blockingBreakwater, 20, 'ocean wave');
+        this._damageStructure(blockingBreakwater, 14, 'ocean wave');
         this.addFloatingText(blockingBreakwater.x, blockingBreakwater.y - 30, 'Wave Blunted!', '#7dd3fc');
       }
 

@@ -118,7 +118,7 @@ test('Level 2 (Storm Approaching) shelter damage, barricades, repair, and victor
     sim.step(0.1, {});
     if (sim.player.hunger < 45 && sim.inventory.food > 0) sim.consumeFood();
     if (sim.player.thirst < 45 && sim.inventory.water > 0) sim.consumeWater();
-    if (sim.structures.some((s) => s.hp < s.maxHp * 0.65) && sim.inventory.wood > 0) {
+    if (sim.structures.some((s) => s.hp < s.maxHp * 0.55) && sim.inventory.wood > 0) {
       sim.repairNearest();
     }
   }
@@ -159,7 +159,7 @@ test('Level 3 (Ultimate Hurricane) lightning rod, breakwater, climax, and epic v
     if (sim.weather.floodRatio > 0.1) sawFlooding = true;
     if (sim.player.hunger < 45 && sim.inventory.food > 0) sim.consumeFood();
     if (sim.player.thirst < 45 && sim.inventory.water > 0) sim.consumeWater();
-    if (sim.structures.some((s) => s.hp < s.maxHp * 0.65) && sim.inventory.wood > 0) {
+    if (sim.structures.some((s) => s.hp < s.maxHp * 0.55) && sim.inventory.wood > 0) {
       sim.repairNearest();
     }
   }
