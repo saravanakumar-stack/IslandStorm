@@ -68,6 +68,8 @@ export class GameSimulation {
       gatherProgress: 0,
       isGathering: false,
       gatherSwingPhase: 0,
+      walkPhase: 0,
+      buildAnimTimer: 0,
       actionAnimTimer: 0,
       distanceMoved: 0
     };
@@ -333,6 +335,7 @@ export class GameSimulation {
       shelter.maxHp = spec.upgradedMaxHp;
       shelter.hp = spec.upgradedMaxHp;
       this.player.actionAnimTimer = 0.3;
+      this.player.buildAnimTimer = 0.45;
       this.addFloatingText(shelter.x, shelter.y - 36, 'Shelter Reinforced!', '#93c5fd');
       this.addAlert('Shelter reinforced for heavy storm resistance!', 'success');
       this._emit('build', { type, upgraded: true });
@@ -386,6 +389,7 @@ export class GameSimulation {
     this.structures.push(structure);
     this.stats.structuresBuilt += 1;
     this.player.actionAnimTimer = 0.3;
+    this.player.buildAnimTimer = 0.45;
 
     this.addFloatingText(placeX, placeY - 28, `Built ${spec.name}!`, '#fde047');
     this._emit('build', { type, upgraded: false });
@@ -422,6 +426,7 @@ export class GameSimulation {
     best.hp = Math.min(best.maxHp, best.hp + 45);
     this.stats.repairs += 1;
     this.player.actionAnimTimer = 0.25;
+    this.player.buildAnimTimer = 0.35;
     this._spawnChips(best.x, best.y, '#86efac', 6);
     this.addFloatingText(best.x, best.y - 28, `+${Math.round(heal)} HP Repaired`, '#86efac');
     this._emit('repair', { structure: best });
@@ -908,6 +913,9 @@ export class GameSimulation {
     if (this.player.actionAnimTimer > 0) {
       this.player.actionAnimTimer = Math.max(0, this.player.actionAnimTimer - clampedDt);
     }
+    if (this.player.buildAnimTimer > 0) {
+      this.player.buildAnimTimer = Math.max(0, this.player.buildAnimTimer - clampedDt);
+    }
 
     // Update Weather & Hazards
     this._updateWeather(clampedDt);
@@ -995,7 +1003,11 @@ export class GameSimulation {
     );
     this.player.x = clampedPos.x;
     this.player.y = clampedPos.y;
-    this.player.distanceMoved += dist(prevX, prevY, this.player.x, this.player.y);
+    const movedStep = dist(prevX, prevY, this.player.x, this.player.y);
+    this.player.distanceMoved += movedStep;
+    if (movedStep > 0.25) {
+      this.player.walkPhase += clampedDt * 12;
+    }
 
     // Gathering & proximity interaction
     const nearbyNode = this._findNearestGatherable();
