@@ -578,3 +578,12 @@ body {
   gap: 10px;
   margin-top: 6px;
 }
+
+@media (max-width: 1020px), (max-height: 700px) {
+  .hud-left { width: 185px; top: 60px; }
+  .hud-right { width: 205px; top: 60px; }
+  .panel { padding: 8px 10px; gap: 4px; }
+  .storm-meter { min-width: 190px; }
+  .action-btn { min-width: 82px; padding: 6px 7px; }
+  .hud-bottom { gap: 5px; padding: 6px; }
+}

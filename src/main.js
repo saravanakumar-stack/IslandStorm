@@ -25,8 +25,13 @@ const hudDifficulty = document.getElementById('hud-difficulty');
 const hudWeatherPhase = document.getElementById('hud-weather-phase');
 const hudTimer = document.getElementById('hud-timer');
 const hudStormProgress = document.getElementById('hud-storm-progress');
+const btnPause = document.getElementById('btn-pause');
 const btnMute = document.getElementById('btn-mute');
 const btnBackMenu = document.getElementById('btn-back-menu');
+const pauseModal = document.getElementById('pause-modal');
+const btnResume = document.getElementById('btn-resume');
+const btnPauseRetry = document.getElementById('btn-pause-retry');
+const btnPauseMenu = document.getElementById('btn-pause-menu');
 
 const valHealth = document.getElementById('val-health');
 const valHunger = document.getElementById('val-hunger');
@@ -71,11 +76,17 @@ let sim = null;
 let animFrameId = null;
 let lastFrameTime = 0;
 let outcomeShown = false;
+let paused = false;
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
   onAction: (code) => {
-    if (!sim || sim.status !== 'playing') return;
+    if (!sim) return;
+    if ((code === 'Escape' || code === 'KeyP') && sim.status === 'playing' && !outcomeShown) {
+      togglePause();
+      return;
+    }
+    if (paused || sim.status !== 'playing') return;
     if (code === 'Digit1') sim.buildStructure('shelter');
     if (code === 'Digit2') sim.buildStructure('barricade');
     if (code === 'Digit3') sim.buildStructure('breakwater');
@@ -137,11 +148,24 @@ function renderMenu() {
   }
 }
 
+function togglePause(forceState = null) {
+  if (!sim || sim.status !== 'playing') return;
+  paused = forceState === null ? !paused : Boolean(forceState);
+  pauseModal.classList.toggle('hidden', !paused);
+  btnPause.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  if (paused) {
+    input.reset();
+    audio.updateStormAmbience(0, 0, false);
+  }
+}
+
 function showMenu() {
   if (animFrameId) {
     cancelAnimationFrame(animFrameId);
     animFrameId = null;
   }
+  paused = false;
+  pauseModal.classList.add('hidden');
   audio.updateStormAmbience(0, 0, false);
   outcomeModal.classList.add('hidden');
   gameScreen.classList.remove('active');
@@ -154,8 +178,11 @@ function startLevel(levelId) {
   menuScreen.classList.remove('active');
   gameScreen.classList.add('active');
   outcomeModal.classList.add('hidden');
+  pauseModal.classList.add('hidden');
   outcomeCard.classList.remove('epic-victory');
   outcomeShown = false;
+  paused = false;
+  btnPause.textContent = '⏸ Pause';
   input.reset();
 
   audio.startAmbient();
@@ -340,13 +367,17 @@ function gameLoop(now) {
   lastFrameTime = now;
 
   if (sim) {
-    const { moveX, moveY } = input.getMovementVector();
-    const gather = input.isGatherHeld();
+    if (!paused) {
+      const { moveX, moveY } = input.getMovementVector();
+      const gather = input.isGatherHeld();
 
-    sim.step(dt, { moveX, moveY, gather });
-    audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
-    renderer.render(sim, dt);
-    updateHud();
+      sim.step(dt, { moveX, moveY, gather });
+      audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
+      renderer.render(sim, dt);
+      updateHud();
+    } else {
+      renderer.render(sim, 0);
+    }
   }
 
   animFrameId = requestAnimationFrame(gameLoop);
@@ -376,6 +407,10 @@ resetSaveBtn.addEventListener('click', () => {
   renderMenu();
 });
 
+btnPause.addEventListener('click', () => togglePause());
+btnResume.addEventListener('click', () => togglePause(false));
+btnPauseRetry.addEventListener('click', () => sim && startLevel(sim.levelId));
+btnPauseMenu.addEventListener('click', showMenu);
 btnBackMenu.addEventListener('click', showMenu);
 btnModalMenu.addEventListener('click', showMenu);
 btnRetryLevel.addEventListener('click', () => sim && startLevel(sim.levelId));

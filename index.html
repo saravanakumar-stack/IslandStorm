@@ -59,6 +59,7 @@
           </div>
 
           <div class="hud-controls">
+            <button id="btn-pause" class="btn-hud" type="button" title="Pause Game (P / Esc)">⏸ Pause</button>
             <button id="btn-mute" class="btn-hud" type="button" title="Toggle Audio">🔊 Sound</button>
             <button id="btn-back-menu" class="btn-hud" type="button">☰ Levels</button>
           </div>
@@ -149,6 +150,20 @@
             <strong>Repair</strong>
             <small>1 Wood (+45 HP)</small>
           </button>
+        </div>
+
+        <!-- PAUSE MODAL -->
+        <div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div class="modal-card">
+            <div class="outcome-badge">PAUSED</div>
+            <h2 id="pause-title">Storm Paused</h2>
+            <p class="outcome-quote">Take a breather. Your island camp awaits.</p>
+            <div class="modal-actions">
+              <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+              <button id="btn-pause-retry" class="btn-secondary" type="button">Restart Level</button>
+              <button id="btn-pause-menu" class="btn-ghost" type="button">Level Select</button>
+            </div>
+          </div>
         </div>
 
         <!-- LEVEL TRANSITION / VICTORY / DEFEAT MODAL -->
