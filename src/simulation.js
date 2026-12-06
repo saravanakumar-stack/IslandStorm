@@ -4,6 +4,10 @@ import {
   STRUCTURE_CATALOG,
   getLevelConfig
 } from './levels.js';
+import {
+  clampToEllipseBoundary,
+  resolvePlayerObstacleCollisions
+} from './collision.js';
 
 /**
  * Deterministic-friendly PRNG for reproducible tests and balanced map layouts.
@@ -913,13 +917,23 @@ export class GameSimulation {
     this.player.x += (this.player.vx + pushX) * clampedDt;
     this.player.y += (this.player.vy + pushY) * clampedDt;
 
+    // Resolve solid obstacle collisions (structures & tree trunks)
+    const collisionRes = resolvePlayerObstacleCollisions(this.player, this.structures, this.resources);
+    this.player.x = collisionRes.x;
+    this.player.y = collisionRes.y;
+
     // Keep player on walkable island + shallow surf margin
-    const norm = this.getIslandNormDist(this.player.x, this.player.y);
-    if (norm > 0.98) {
-      const scale = 0.98 / norm;
-      this.player.x = this.centerX + (this.player.x - this.centerX) * scale;
-      this.player.y = this.centerY + (this.player.y - this.centerY) * scale;
-    }
+    const clampedPos = clampToEllipseBoundary(
+      this.player.x,
+      this.player.y,
+      this.centerX,
+      this.centerY,
+      this.islandRx,
+      this.islandRy,
+      0.98
+    );
+    this.player.x = clampedPos.x;
+    this.player.y = clampedPos.y;
     this.player.distanceMoved += dist(prevX, prevY, this.player.x, this.player.y);
 
     // Gathering
