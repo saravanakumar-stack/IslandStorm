@@ -616,10 +616,13 @@ export class GameSimulation {
         let wear = wCfg.shelterDamagePerSec * intensity * dt;
         if (s.type === 'shelter') {
           const nearbyBarricades = this._countActiveBarricadesNear(s.x, s.y);
-          const mitigation = Math.min(0.68, nearbyBarricades * 0.24) + (s.upgraded ? 0.22 : 0);
+          const mitigation = Math.min(0.68, nearbyBarricades * 0.24) + (s.upgraded ? 0.25 : 0);
           wear *= Math.max(0.18, 1 - mitigation);
+        } else if (s.type === 'barricade') {
+          wear *= 0.22;
         } else {
-          wear *= 0.16;
+          // Stone-anchored breakwaters & lightning rods only take hazard impact damage
+          wear = 0;
         }
         this._damageStructure(s, wear, 'storm winds');
       }
