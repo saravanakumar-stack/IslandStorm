@@ -230,16 +230,29 @@ export class CanvasRenderer {
   _drawResources(ctx, sim) {
     for (const node of sim.resources) {
       ctx.save();
-      ctx.translate(node.x, node.y);
+      const isTarget = sim.player.gatherTargetId === node.id && sim.player.isGathering;
+      const shakeX = isTarget ? Math.sin(sim.player.gatherSwingPhase * 2) * 2.5 : 0;
+      ctx.translate(node.x + shakeX, node.y);
 
       if (!node.available) {
         ctx.globalAlpha = 0.35;
-        ctx.fillStyle = '#5c4033';
+        ctx.fillStyle = node.type === 'stone' ? '#64748b' : '#5c4033';
         ctx.beginPath();
         ctx.arc(0, 0, 10, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
         continue;
+      }
+
+      if (sim.player.nearestGatherableId === node.id && !isTarget) {
+        const pulse = 24 + Math.sin(this.time * 6) * 2.5;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       if (node.isFlotsam) {
@@ -275,6 +288,28 @@ export class CanvasRenderer {
           ctx.ellipse(sway + Math.cos(ang) * 11, -18 + Math.sin(ang) * 8, 13, 5, ang, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (node.type === 'stone') {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(2, 10, 17, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Granite boulder cluster
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(-15, 7);
+        ctx.lineTo(-11, -10);
+        ctx.lineTo(3, -14);
+        ctx.lineTo(15, -4);
+        ctx.lineTo(14, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(-3, -4, 6, 0, Math.PI * 2);
+        ctx.fill();
       } else if (node.type === 'food') {
         ctx.fillStyle = '#166534';
         ctx.beginPath();
@@ -500,11 +535,13 @@ export class CanvasRenderer {
     ctx.arc(p.facingX * 7, p.facingY * 7, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    if (p.actionAnimTimer > 0) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      ctx.lineWidth = 3;
+    if (p.isGathering || p.actionAnimTimer > 0) {
+      const swing = p.isGathering ? Math.sin(p.gatherSwingPhase) * 0.65 : 0;
+      const baseAngle = Math.atan2(p.facingY, p.facingX) + swing;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(p.facingX * 14, p.facingY * 14, 12, 0, Math.PI);
+      ctx.arc(0, 0, p.radius + 9, baseAngle - 0.55, baseAngle + 0.55);
       ctx.stroke();
     }
 
@@ -513,6 +550,16 @@ export class CanvasRenderer {
 
   _drawBolts(ctx, sim) {
     for (const part of sim.particles) {
+      if (part.kind === 'chip') {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, part.life / part.maxLife);
+        ctx.fillStyle = part.color;
+        ctx.beginPath();
+        ctx.arc(part.x, part.y, part.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
       if (part.kind !== 'bolt') continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, part.life / part.maxLife);

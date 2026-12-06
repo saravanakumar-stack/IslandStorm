@@ -63,8 +63,11 @@ export class GameSimulation {
       inShelter: false,
       inPuddle: false,
       inFlood: false,
+      nearestGatherableId: null,
       gatherTargetId: null,
       gatherProgress: 0,
+      isGathering: false,
+      gatherSwingPhase: 0,
       actionAnimTimer: 0,
       distanceMoved: 0
     };
@@ -419,6 +422,7 @@ export class GameSimulation {
     best.hp = Math.min(best.maxHp, best.hp + 45);
     this.stats.repairs += 1;
     this.player.actionAnimTimer = 0.25;
+    this._spawnChips(best.x, best.y, '#86efac', 6);
     this.addFloatingText(best.x, best.y - 28, `+${Math.round(heal)} HP Repaired`, '#86efac');
     this._emit('repair', { structure: best });
     return { ok: true, structure: best, repairedAmount: heal };
@@ -452,6 +456,24 @@ export class GameSimulation {
     return true;
   }
 
+  _spawnChips(x, y, color, count = 5) {
+    for (let i = 0; i < count; i++) {
+      const ang = this.rng() * Math.PI * 2;
+      const spd = 40 + this.rng() * 85;
+      this.particles.push({
+        kind: 'chip',
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        radius: 2.5 + this.rng() * 2.5,
+        color,
+        life: 0.35 + this.rng() * 0.2,
+        maxLife: 0.55
+      });
+    }
+  }
+
   _findNearestGatherable(maxDist = 72) {
     let best = null;
     let bestDist = maxDist;
@@ -478,6 +500,7 @@ export class GameSimulation {
 
     const colorMap = { wood: '#fbbf24', stone: '#cbd5e1', food: '#86efac', water: '#67e8f9' };
     const labelMap = { wood: 'Wood', stone: 'Stone', food: 'Food', water: 'Water' };
+    this._spawnChips(node.x, node.y, colorMap[node.type], 7);
     this.addFloatingText(
       node.x,
       node.y - 24,
@@ -974,26 +997,30 @@ export class GameSimulation {
     this.player.y = clampedPos.y;
     this.player.distanceMoved += dist(prevX, prevY, this.player.x, this.player.y);
 
-    // Gathering
-    if (input.gather) {
-      const target = this._findNearestGatherable();
-      if (target) {
-        if (this.player.gatherTargetId !== target.id) {
-          this.player.gatherTargetId = target.id;
-          this.player.gatherProgress = 0;
-        }
-        const gatherDuration = target.type === 'wood' ? 0.68 : 0.48;
-        this.player.gatherProgress += clampedDt / gatherDuration;
-        if (this.player.gatherProgress >= 1) {
-          this._completeGather(target);
-          this.player.gatherProgress = 0;
-          this.player.gatherTargetId = null;
-        }
-      } else {
-        this.player.gatherTargetId = null;
+    // Gathering & proximity interaction
+    const nearbyNode = this._findNearestGatherable();
+    this.player.nearestGatherableId = nearbyNode ? nearbyNode.id : null;
+
+    if (input.gather && nearbyNode) {
+      const target = nearbyNode;
+      if (this.player.gatherTargetId !== target.id) {
+        this.player.gatherTargetId = target.id;
         this.player.gatherProgress = 0;
       }
+      this.player.isGathering = true;
+      this.player.gatherSwingPhase += clampedDt * 12;
+      this.player.facingX = (target.x - this.player.x) / Math.max(1, dist(this.player.x, this.player.y, target.x, target.y));
+      this.player.facingY = (target.y - this.player.y) / Math.max(1, dist(this.player.x, this.player.y, target.x, target.y));
+      const gatherDuration = target.type === 'wood' ? 0.68 : target.type === 'stone' ? 0.62 : 0.48;
+      this.player.gatherProgress += clampedDt / gatherDuration;
+      if (this.player.gatherProgress >= 1) {
+        this._completeGather(target);
+        this.player.gatherProgress = 0;
+        this.player.gatherTargetId = null;
+        this.player.isGathering = false;
+      }
     } else {
+      this.player.isGathering = false;
       this.player.gatherTargetId = null;
       this.player.gatherProgress = 0;
     }
@@ -1024,8 +1051,14 @@ export class GameSimulation {
       if (this.floatingTexts[i].life <= 0) this.floatingTexts.splice(i, 1);
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
-      this.particles[i].life -= clampedDt;
-      if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+      const part = this.particles[i];
+      if (part.kind === 'chip') {
+        part.x += part.vx * clampedDt;
+        part.y += part.vy * clampedDt;
+        part.vy += 120 * clampedDt;
+      }
+      part.life -= clampedDt;
+      if (part.life <= 0) this.particles.splice(i, 1);
     }
     for (let i = this.alerts.length - 1; i >= 0; i--) {
       this.alerts[i].life -= clampedDt;

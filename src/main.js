@@ -382,6 +382,15 @@ function updateHud() {
   btnRepair.disabled = !hasDamaged || sim.inventory.wood < 1;
   btnEat.disabled = sim.inventory.food <= 0;
   btnDrink.disabled = sim.inventory.water <= 0;
+
+  const nearNode = sim.player.nearestGatherableId
+    ? sim.resources.find((r) => r.id === sim.player.nearestGatherableId)
+    : null;
+  const gatherSmall = btnGather.querySelector('small');
+  if (gatherSmall) {
+    gatherSmall.textContent = nearNode ? `Gather ${nearNode.type}` : 'Hold near node';
+  }
+  btnGather.classList.toggle('ready', Boolean(nearNode));
 }
 
 function gameLoop(now) {
@@ -452,6 +461,19 @@ btnRod.addEventListener('click', () => sim && sim.buildStructure('lightning_rod'
 btnRepair.addEventListener('click', () => sim && sim.repairNearest());
 
 btnGather.addEventListener('pointerdown', () => input.setGatherHeld(true));
+canvas.addEventListener('pointerdown', (e) => {
+  if (!sim || sim.status !== 'playing' || paused) return;
+  const world = renderer.viewportToWorld(e.clientX, e.clientY);
+  const near = sim.resources.find(
+    (r) =>
+      r.available &&
+      Math.hypot(r.x - world.x, r.y - world.y) <= 44 &&
+      Math.hypot(r.x - sim.player.x, r.y - sim.player.y) <= 72
+  );
+  if (near) {
+    input.setGatherHeld(true);
+  }
+});
 
 window.addEventListener('resize', () => renderer.resize());
 if (typeof ResizeObserver !== 'undefined') {

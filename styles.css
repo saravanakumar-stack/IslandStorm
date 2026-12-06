@@ -491,9 +491,14 @@ body {
   cursor: pointer;
 }
 
-.action-btn:hover:not(:disabled) {
+.action-btn:hover:not(:disabled),
+.action-btn.ready:not(:disabled) {
   border-color: var(--accent);
   background: rgba(14, 165, 233, 0.22);
+}
+
+.action-btn.ready {
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.28);
 }
 
 .action-btn:disabled {
