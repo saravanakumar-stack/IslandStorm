@@ -107,3 +107,16 @@ test('E2E: production dist build outputs clean static bundle and serves HTTP 200
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('E2E: Vercel static configuration excludes server.js and targets dist/', () => {
+  const vercelCfg = JSON.parse(fs.readFileSync(path.resolve('vercel.json'), 'utf8'));
+  assert.equal(vercelCfg.framework, null);
+  assert.equal(vercelCfg.buildCommand, 'npm run build');
+  assert.equal(vercelCfg.outputDirectory, 'dist');
+
+  const vercelIgnore = fs.readFileSync(path.resolve('.vercelignore'), 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  assert.ok(vercelIgnore.includes('server.js'));
+  assert.equal(fs.existsSync(path.resolve('server.js')), true);
+});

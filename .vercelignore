@@ -1,0 +1,7 @@
+server.js
+tests/
+.vscode/
+netlify.toml
+dist/
+node_modules/
+*.log

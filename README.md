@@ -27,5 +27,8 @@ npm test
 npm run build
 ```
 
-## Static Deployment (Netlify)
-`netlify.toml` is configured to run `npm run build` and publish `dist/`, which outputs only `index.html`, `styles.css`, and `src/` with relative asset paths (no build tools or dev files exposed).
+## Static Deployment (Vercel & Netlify)
+- **Vercel**: `vercel.json` configures a pure static build (`"framework": null`, `"buildCommand": "npm run build"`, `"outputDirectory": "dist"`), and `.vercelignore` excludes `server.js` so Vercel serves `dist/index.html` statically rather than invoking a Node serverless function.
+- **Netlify**: `netlify.toml` is configured to run `npm run build` and publish `dist/`.
+
+Both providers publish only `index.html`, `styles.css`, and `src/` with relative asset paths.
