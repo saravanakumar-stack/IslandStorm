@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 import { createServer } from '../server.js';
 import { GameSimulation } from '../src/simulation.js';
@@ -81,6 +82,27 @@ test('E2E: static server serves all HTML-referenced JS/CSS assets with HTTP 200'
       const res = await fetch(`http://127.0.0.1:${port}/${rel.replace(/^\/+/, '')}`);
       assert.equal(res.status, 200, `Expected HTTP 200 for ${rel}`);
     }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('E2E: production dist build outputs clean static bundle and serves HTTP 200', async () => {
+  execFileSync('node', ['scripts/build.mjs'], { cwd: process.cwd() });
+  const distRoot = path.resolve('dist');
+  assert.equal(fs.existsSync(path.join(distRoot, 'index.html')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'styles.css')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'src', 'main.js')), true);
+  assert.equal(fs.existsSync(path.join(distRoot, 'tests')), false);
+
+  const server = createServer(distRoot);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(res.status, 200);
+    const jsRes = await fetch(`http://127.0.0.1:${port}/src/main.js`);
+    assert.equal(jsRes.status, 200);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
