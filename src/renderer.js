@@ -1,4 +1,10 @@
 import { WORLD_WIDTH, WORLD_HEIGHT, STRUCTURE_CATALOG } from './levels.js';
+import {
+  getLevelAtmosphere,
+  createIslandDecor,
+  drawOceanAndSwells,
+  drawIslandTerrain
+} from './render/environment.js';
 
 export class CanvasRenderer {
   constructor(canvas) {
@@ -7,6 +13,9 @@ export class CanvasRenderer {
     this.time = 0;
     this.scaleX = 1;
     this.scaleY = 1;
+    this._decor = null;
+    this._decorLevel = null;
+    this._terrainCache = { canvas: null, key: null };
     this.rainDrops = Array.from({ length: 180 }, () => ({
       x: Math.random() * WORLD_WIDTH,
       y: Math.random() * WORLD_HEIGHT,
@@ -62,9 +71,14 @@ export class CanvasRenderer {
       ctx.translate(sx, sy);
     }
 
-    this._drawOcean(ctx, sim);
-    this._drawIsland(ctx, sim);
-    this._drawPuddles(ctx, sim);
+    const atmo = getLevelAtmosphere(sim);
+    if (!this._decor || this._decorLevel !== sim.levelId) {
+      this._decor = createIslandDecor(sim);
+      this._decorLevel = sim.levelId;
+    }
+
+    drawOceanAndSwells(ctx, sim, this.time, atmo);
+    drawIslandTerrain(ctx, sim, this.time, atmo, this._decor, this._terrainCache);
     this._drawWaves(ctx, sim);
     this._drawResources(ctx, sim);
     this._drawStructures(ctx, sim);
@@ -79,152 +93,6 @@ export class CanvasRenderer {
     }
 
     ctx.restore();
-  }
-
-  _drawOcean(ctx, sim) {
-    const isStormy = sim.weather.darkness;
-    const grad = ctx.createRadialGradient(
-      sim.centerX,
-      sim.centerY,
-      180,
-      sim.centerX,
-      sim.centerY,
-      740
-    );
-    if (sim.status === 'victory' && sim.levelId === 3) {
-      grad.addColorStop(0, '#0ea5e9');
-      grad.addColorStop(1, '#0369a1');
-    } else if (isStormy > 0.45) {
-      grad.addColorStop(0, '#0f3d56');
-      grad.addColorStop(1, '#071b2b');
-    } else {
-      grad.addColorStop(0, '#0284c7');
-      grad.addColorStop(1, '#0c4a6e');
-    }
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-
-    // Animated ocean swells
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
-    ctx.lineWidth = 2;
-    for (let ring = 0; ring < 4; ring++) {
-      const pulse = Math.sin(this.time * (1.2 + sim.weather.wind) + ring * 1.4) * 8;
-      ctx.beginPath();
-      ctx.ellipse(
-        sim.centerX,
-        sim.centerY,
-        sim.islandRx + 36 + ring * 45 + pulse,
-        sim.islandRy + 28 + ring * 34 + pulse,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-  }
-
-  _drawIsland(ctx, sim) {
-    const shoreScale = sim.getEffectiveShoreRatio();
-
-    // Shallow turquoise coastal lagoon halo
-    ctx.fillStyle = sim.weather.darkness > 0.45 ? 'rgba(14, 116, 144, 0.35)' : 'rgba(45, 212, 191, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(
-      sim.centerX,
-      sim.centerY,
-      sim.islandRx * shoreScale + 26,
-      sim.islandRy * shoreScale + 20,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Submerged / wet beach ring when flooded
-    if (sim.weather.floodRatio > 0.01) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(sim.centerX, sim.centerY, sim.islandRx + 6, sim.islandRy + 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Wet shoreline sand band
-    ctx.fillStyle = '#c8a66a';
-    ctx.beginPath();
-    ctx.ellipse(
-      sim.centerX,
-      sim.centerY,
-      sim.islandRx * shoreScale,
-      sim.islandRy * shoreScale,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Shoreline foam rim
-    ctx.strokeStyle = 'rgba(240, 249, 255, 0.58)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Warm dry beach sand (inner rim)
-    ctx.fillStyle = '#e7c98f';
-    ctx.beginPath();
-    ctx.ellipse(
-      sim.centerX,
-      sim.centerY,
-      sim.islandRx * Math.max(0.5, shoreScale - 0.045),
-      sim.islandRy * Math.max(0.5, shoreScale - 0.045),
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Lush tropical grass
-    const grassScale = Math.min(0.78, shoreScale * 0.84);
-    ctx.fillStyle = sim.weather.darkness > 0.45 ? '#2f6f46' : '#3d8b54';
-    ctx.beginPath();
-    ctx.ellipse(
-      sim.centerX,
-      sim.centerY,
-      sim.islandRx * grassScale,
-      sim.islandRy * grassScale,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // High ground plateau
-    ctx.fillStyle = sim.weather.darkness > 0.45 ? '#3a8453' : '#4fa367';
-    ctx.beginPath();
-    ctx.ellipse(sim.centerX, sim.centerY, sim.highGroundRx, sim.highGroundRy, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.28)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 6]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (sim.levelId === 3) {
-      ctx.fillStyle = 'rgba(254, 249, 195, 0.45)';
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('HIGH GROUND', sim.centerX, sim.centerY - sim.highGroundRy + 18);
-    }
-  }
-
-  _drawPuddles(ctx, sim) {
-    for (const p of sim.puddles) {
-      ctx.fillStyle = 'rgba(71, 85, 105, 0.65)';
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
   }
 
   _drawResources(ctx, sim) {
