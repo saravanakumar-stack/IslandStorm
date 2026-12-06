@@ -56,6 +56,7 @@ test('collision helpers detect overlaps, push out circles, and clamp to island e
 test('GameSimulation applies smooth velocity interpolation and solid obstacle collision', () => {
   const sim = new GameSimulation(1, { seed: 777 });
   sim.inventory.wood = 10;
+  sim.inventory.stone = 4;
   const built = sim.buildStructure('shelter');
   assert.equal(built.ok, true);
 

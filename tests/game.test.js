@@ -89,8 +89,9 @@ test('Level 2 (Storm Approaching) shelter damage, barricades, repair, and victor
   const sim = new GameSimulation(2, { seed: 202 });
   assert.equal(sim.levelId, 2);
 
-  // Grant wood budget matching island nodes + flotsam
+  // Grant wood & stone budget matching island nodes + flotsam
   sim.inventory.wood = 24;
+  sim.inventory.stone = 10;
   sim.inventory.food = 5;
   sim.inventory.water = 5;
 
@@ -131,6 +132,7 @@ test('Level 3 (Ultimate Hurricane) lightning rod, breakwater, climax, and epic v
   assert.equal(sim.levelId, 3);
 
   sim.inventory.wood = 42;
+  sim.inventory.stone = 20;
   sim.inventory.food = 8;
   sim.inventory.water = 8;
 
