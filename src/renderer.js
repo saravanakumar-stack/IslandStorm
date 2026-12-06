@@ -5,6 +5,11 @@ import {
   drawOceanAndSwells,
   drawIslandTerrain
 } from './render/environment.js';
+import {
+  drawResourcesArtwork,
+  drawStructuresArtwork,
+  drawPlayerCharacter
+} from './render/entities.js';
 
 export class CanvasRenderer {
   constructor(canvas) {
@@ -80,10 +85,10 @@ export class CanvasRenderer {
     drawOceanAndSwells(ctx, sim, this.time, atmo);
     drawIslandTerrain(ctx, sim, this.time, atmo, this._decor, this._terrainCache);
     this._drawWaves(ctx, sim);
-    this._drawResources(ctx, sim);
-    this._drawStructures(ctx, sim);
+    drawResourcesArtwork(ctx, sim, this.time);
+    drawStructuresArtwork(ctx, sim, this.time);
     this._drawHazards(ctx, sim);
-    this._drawPlayer(ctx, sim);
+    drawPlayerCharacter(ctx, sim, this.time);
     this._drawBolts(ctx, sim);
     this._drawWeatherOverlay(ctx, sim);
     this._drawFloatingTexts(ctx, sim);
@@ -93,218 +98,6 @@ export class CanvasRenderer {
     }
 
     ctx.restore();
-  }
-
-  _drawResources(ctx, sim) {
-    for (const node of sim.resources) {
-      ctx.save();
-      const isTarget = sim.player.gatherTargetId === node.id && sim.player.isGathering;
-      const shakeX = isTarget ? Math.sin(sim.player.gatherSwingPhase * 2) * 2.5 : 0;
-      ctx.translate(node.x + shakeX, node.y);
-
-      if (!node.available) {
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = node.type === 'stone' ? '#64748b' : '#5c4033';
-        ctx.beginPath();
-        ctx.arc(0, 0, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        continue;
-      }
-
-      if (sim.player.nearestGatherableId === node.id && !isTarget) {
-        const pulse = 24 + Math.sin(this.time * 6) * 2.5;
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      if (node.isFlotsam) {
-        const bob = Math.sin(this.time * 4 + node.x) * 2.5;
-        ctx.translate(0, bob);
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(-14, -12, 28, 24);
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-14, -12, 28, 24);
-        ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 10px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(node.type[0].toUpperCase(), 0, 4);
-      } else if (node.type === 'wood') {
-        const sway = Math.sin(this.time * (2.5 + sim.weather.wind * 4) + node.x) * (3 + sim.weather.wind * 9);
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.beginPath();
-        ctx.ellipse(2, 12, 16, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Trunk
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(0, 10);
-        ctx.quadraticCurveTo(sway * 0.4, -4, sway, -18);
-        ctx.stroke();
-        // Fronds
-        ctx.fillStyle = '#15803d';
-        for (let a = 0; a < 5; a++) {
-          const ang = (a / 5) * Math.PI * 2 + this.time * 0.25;
-          ctx.beginPath();
-          ctx.ellipse(sway + Math.cos(ang) * 11, -18 + Math.sin(ang) * 8, 13, 5, ang, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (node.type === 'stone') {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.beginPath();
-        ctx.ellipse(2, 10, 17, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Granite boulder cluster
-        ctx.fillStyle = '#64748b';
-        ctx.beginPath();
-        ctx.moveTo(-15, 7);
-        ctx.lineTo(-11, -10);
-        ctx.lineTo(3, -14);
-        ctx.lineTo(15, -4);
-        ctx.lineTo(14, 9);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.arc(-3, -4, 6, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (node.type === 'food') {
-        ctx.fillStyle = '#166534';
-        ctx.beginPath();
-        ctx.arc(0, 0, 16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f97316';
-        for (const [bx, by] of [[-6, -4], [6, -3], [0, 5], [-4, 4]]) {
-          ctx.beginPath();
-          ctx.arc(bx, by, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (node.type === 'water') {
-        ctx.fillStyle = '#0ea5e9';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 19, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 2;
-        const r = Math.max(1, 6 + (((this.time * 12) % 10) + 10) % 10);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r, r * 0.65, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Active gather progress ring
-      if (sim.player.gatherTargetId === node.id && sim.player.gatherProgress > 0) {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + sim.player.gatherProgress * Math.PI * 2);
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-  }
-
-  _drawStructures(ctx, sim) {
-    for (const s of sim.structures) {
-      ctx.save();
-      ctx.translate(s.x, s.y);
-
-      if (s.type === 'shelter') {
-        // Warm safety aura
-        ctx.strokeStyle = sim.player.inShelter
-          ? 'rgba(253, 224, 71, 0.42)'
-          : 'rgba(253, 224, 71, 0.14)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, STRUCTURE_CATALOG.shelter.safeRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Shelter body
-        ctx.fillStyle = s.upgraded ? '#475569' : '#92400e';
-        ctx.beginPath();
-        ctx.moveTo(0, -34);
-        ctx.lineTo(34, 16);
-        ctx.lineTo(-34, 16);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = s.upgraded ? '#e2e8f0' : '#fcd34d';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // Campfire doorway glow
-        ctx.fillStyle = '#fb923c';
-        ctx.beginPath();
-        ctx.arc(0, 8, 9 + Math.sin(this.time * 9) * 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (s.type === 'barricade') {
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(-24, -10, 48, 20);
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(-24, -10, 48, 20);
-        ctx.beginPath();
-        ctx.moveTo(-20, -14);
-        ctx.lineTo(20, 14);
-        ctx.moveTo(20, -14);
-        ctx.lineTo(-20, 14);
-        ctx.stroke();
-      } else if (s.type === 'breakwater') {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-30, -13, 60, 26);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(-30, -13, 60, 26);
-      } else if (s.type === 'lightning_rod') {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, STRUCTURE_CATALOG.lightning_rod.protectionRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(-10, -4, 20, 18);
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(0, 4);
-        ctx.lineTo(0, -34);
-        ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(0, -36, 6 + Math.sin(this.time * 8) * 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Hit flash
-      if (s.flashTimer > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.beginPath();
-        ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Health bar if damaged
-      if (s.hp < s.maxHp) {
-        const pct = Math.max(0, s.hp / s.maxHp);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(-24, -44, 48, 7);
-        ctx.fillStyle = pct > 0.5 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
-        ctx.fillRect(-23, -43, 46 * pct, 5);
-      }
-
-      ctx.restore();
-    }
   }
 
   _drawHazards(ctx, sim) {
@@ -375,45 +168,6 @@ export class CanvasRenderer {
       }
       ctx.restore();
     }
-  }
-
-  _drawPlayer(ctx, sim) {
-    const p = sim.player;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    // Shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-    ctx.beginPath();
-    ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Body
-    ctx.fillStyle = p.inShelter ? '#fde047' : '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Facing visor / hat accent
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(p.facingX * 7, p.facingY * 7, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (p.isGathering || p.actionAnimTimer > 0) {
-      const swing = p.isGathering ? Math.sin(p.gatherSwingPhase) * 0.65 : 0;
-      const baseAngle = Math.atan2(p.facingY, p.facingX) + swing;
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.radius + 9, baseAngle - 0.55, baseAngle + 0.55);
-      ctx.stroke();
-    }
-
-    ctx.restore();
   }
 
   _drawBolts(ctx, sim) {
