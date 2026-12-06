@@ -179,6 +179,7 @@ function startLevel(levelId) {
   hudDifficulty.textContent = cfg.difficulty;
   hudDifficulty.className = `diff-badge diff-${cfg.difficulty.toLowerCase()}`;
 
+  renderer.resize();
   lastFrameTime = performance.now();
   if (animFrameId) cancelAnimationFrame(animFrameId);
   animFrameId = requestAnimationFrame(gameLoop);
@@ -394,6 +395,12 @@ btnRod.addEventListener('click', () => sim && sim.buildStructure('lightning_rod'
 btnRepair.addEventListener('click', () => sim && sim.repairNearest());
 
 btnGather.addEventListener('pointerdown', () => input.setGatherHeld(true));
+
+window.addEventListener('resize', () => renderer.resize());
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(() => renderer.resize());
+  ro.observe(canvas);
+}
 
 // Expose clean debug/test hook for automated browser verification
 window.__ISLAND_STORM__ = {

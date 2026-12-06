@@ -5,6 +5,8 @@ export class CanvasRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.time = 0;
+    this.scaleX = 1;
+    this.scaleY = 1;
     this.rainDrops = Array.from({ length: 180 }, () => ({
       x: Math.random() * WORLD_WIDTH,
       y: Math.random() * WORLD_HEIGHT,
@@ -19,6 +21,31 @@ export class CanvasRenderer {
       phase: Math.random() * Math.PI * 2,
       color: ['#fde047', '#38bdf8', '#4ade80', '#f472b6', '#fb923c'][Math.floor(Math.random() * 5)]
     }));
+    this.resize();
+  }
+
+  resize() {
+    const clientW = this.canvas.clientWidth || WORLD_WIDTH;
+    const clientH = this.canvas.clientHeight || WORLD_HEIGHT;
+    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const targetW = Math.max(1, Math.round(clientW * dpr));
+    const targetH = Math.max(1, Math.round(clientH * dpr));
+
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+    this.scaleX = targetW / WORLD_WIDTH;
+    this.scaleY = targetH / WORLD_HEIGHT;
+  }
+
+  viewportToWorld(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    return {
+      x: ((clientX - rect.left) / rect.width) * WORLD_WIDTH,
+      y: ((clientY - rect.top) / rect.height) * WORLD_HEIGHT
+    };
   }
 
   render(sim, dt = 0.016) {
@@ -26,6 +53,7 @@ export class CanvasRenderer {
     this.time += dt;
 
     ctx.save();
+    ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
     if (sim.screenShake > 0.2) {
@@ -98,6 +126,20 @@ export class CanvasRenderer {
   _drawIsland(ctx, sim) {
     const shoreScale = sim.getEffectiveShoreRatio();
 
+    // Shallow turquoise coastal lagoon halo
+    ctx.fillStyle = sim.weather.darkness > 0.45 ? 'rgba(14, 116, 144, 0.35)' : 'rgba(45, 212, 191, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(
+      sim.centerX,
+      sim.centerY,
+      sim.islandRx * shoreScale + 26,
+      sim.islandRy * shoreScale + 20,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
     // Submerged / wet beach ring when flooded
     if (sim.weather.floodRatio > 0.01) {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
@@ -106,8 +148,8 @@ export class CanvasRenderer {
       ctx.fill();
     }
 
-    // Dry beach sand (shrinks as flood rises)
-    ctx.fillStyle = '#e7c98f';
+    // Wet shoreline sand band
+    ctx.fillStyle = '#c8a66a';
     ctx.beginPath();
     ctx.ellipse(
       sim.centerX,
@@ -124,6 +166,20 @@ export class CanvasRenderer {
     ctx.strokeStyle = 'rgba(240, 249, 255, 0.58)';
     ctx.lineWidth = 4;
     ctx.stroke();
+
+    // Warm dry beach sand (inner rim)
+    ctx.fillStyle = '#e7c98f';
+    ctx.beginPath();
+    ctx.ellipse(
+      sim.centerX,
+      sim.centerY,
+      sim.islandRx * Math.max(0.5, shoreScale - 0.045),
+      sim.islandRy * Math.max(0.5, shoreScale - 0.045),
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
 
     // Lush tropical grass
     const grassScale = Math.min(0.78, shoreScale * 0.84);

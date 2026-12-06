@@ -233,7 +233,7 @@ body {
 
 .canvas-stage {
   position: relative;
-  width: min(1240px, 98vw);
+  width: min(1240px, 98vw, calc((100vh - 24px) * 1200 / 760));
   aspect-ratio: 1200 / 760;
   border-radius: 16px;
   overflow: hidden;
