@@ -93,6 +93,7 @@ let outcomeShown = false;
 let paused = false;
 let autoSaveTimer = 0;
 let transitionTimer = null;
+let victoryRevealTimer = null;
 let previewType = null;
 let previewX = null;
 let previewY = null;
@@ -210,6 +211,14 @@ function showMenu() {
     cancelAnimationFrame(animFrameId);
     animFrameId = null;
   }
+  if (victoryRevealTimer) {
+    clearTimeout(victoryRevealTimer);
+    victoryRevealTimer = null;
+  }
+  if (transitionTimer) {
+    clearTimeout(transitionTimer);
+    transitionTimer = null;
+  }
   persistActiveRun();
   paused = false;
   pauseModal.classList.add('hidden');
@@ -251,6 +260,10 @@ function playLevelTransition(cfg) {
 }
 
 function startLevel(levelId, snapshot = null) {
+  if (victoryRevealTimer) {
+    clearTimeout(victoryRevealTimer);
+    victoryRevealTimer = null;
+  }
   const cfg = getLevelConfig(snapshot ? snapshot.levelId : levelId);
   menuScreen.classList.remove('active');
   gameScreen.classList.add('active');
@@ -292,7 +305,12 @@ function handleVictory(stats) {
   if (sim.levelId === 3) {
     audio.playEpicVictory();
     // Let the sunrise/rainbow/confetti celebration play briefly before modal
-    setTimeout(() => showVictoryModal(stats, result, true), 1650);
+    victoryRevealTimer = setTimeout(() => {
+      victoryRevealTimer = null;
+      if (sim && sim.levelId === 3 && sim.status === 'victory' && gameScreen.classList.contains('active')) {
+        showVictoryModal(stats, result, true);
+      }
+    }, 1650);
   } else {
     audio.playLevelComplete();
     showVictoryModal(stats, result, false);
@@ -640,6 +658,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
+window.addEventListener('beforeunload', persistActiveRun);
 window.addEventListener('resize', () => renderer.resize());
 if (typeof ResizeObserver !== 'undefined') {
   const ro = new ResizeObserver(() => renderer.resize());
