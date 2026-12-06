@@ -16,15 +16,17 @@ const MIME_TYPES = {
 };
 
 export function createServer(rootDir = __dirname) {
+  const resolvedRoot = path.resolve(rootDir);
+
   return http.createServer((req, res) => {
     const reqUrl = new URL(req.url || '/', `http://localhost:${PORT}`);
     let relPath = decodeURIComponent(reqUrl.pathname);
     if (relPath === '/') relPath = '/index.html';
 
-    const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-    const fullPath = path.join(rootDir, safePath);
+    const safeRel = path.normalize(relPath).replace(/^([/\\]*\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
+    const fullPath = path.resolve(resolvedRoot, safeRel);
 
-    if (!fullPath.startsWith(rootDir)) {
+    if (!fullPath.toLowerCase().startsWith((resolvedRoot + path.sep).toLowerCase())) {
       res.writeHead(403);
       res.end('Forbidden');
       return;
