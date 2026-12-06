@@ -86,3 +86,4 @@ export function resolvePlayerObstacleCollisions(player, structures = [], resourc
 
   return { x, y, hits };
 }
+

@@ -88,3 +88,4 @@ export class InputController {
     return this.keys.has('Space') || this.keys.has('KeyF') || this.holdGather;
   }
 }
+
