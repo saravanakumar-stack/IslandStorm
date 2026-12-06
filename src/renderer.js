@@ -8,6 +8,7 @@ import {
 import {
   drawResourcesArtwork,
   drawStructuresArtwork,
+  drawPlacementPreview,
   drawPlayerCharacter
 } from './render/entities.js';
 import {
@@ -57,7 +58,7 @@ export class CanvasRenderer {
     };
   }
 
-  render(sim, dt = 0.016) {
+  render(sim, dt = 0.016, uiState = null) {
     const ctx = this.ctx;
     this.time += Math.max(0, dt);
 
@@ -82,6 +83,10 @@ export class CanvasRenderer {
     drawSurgeWaves(ctx, sim, this.time);
     drawResourcesArtwork(ctx, sim, this.time);
     drawStructuresArtwork(ctx, sim, this.time);
+    if (uiState && uiState.previewType && sim.status === 'playing') {
+      const preview = sim.getPlacementPreview(uiState.previewType, uiState.previewX ?? null, uiState.previewY ?? null);
+      drawPlacementPreview(ctx, preview, this.time);
+    }
     drawHazardWarnings(ctx, sim, this.time);
     drawPlayerCharacter(ctx, sim, this.time);
     drawParticlesAndLightning(ctx, sim);

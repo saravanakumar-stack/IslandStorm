@@ -319,11 +319,78 @@ export class GameSimulation {
     return { ok: true, isUpgrade: false, cost: spec.cost };
   }
 
+  _computePlacementSpot(type, customX = null, customY = null) {
+    let placeX = customX;
+    let placeY = customY;
+
+    if (placeX === null || placeY === null) {
+      if (type === 'shelter') {
+        placeX = this.centerX;
+        placeY = this.centerY - 12;
+      } else {
+        const offset = 46;
+        placeX = this.player.x + this.player.facingX * offset;
+        placeY = this.player.y + this.player.facingY * offset;
+      }
+    }
+
+    const norm = this.getIslandNormDist(placeX, placeY);
+    if (norm > 0.85) {
+      const scale = 0.85 / norm;
+      placeX = this.centerX + (placeX - this.centerX) * scale;
+      placeY = this.centerY + (placeY - this.centerY) * scale;
+    }
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const overlap = this.structures.some((s) => dist(s.x, s.y, placeX, placeY) < 42);
+      if (!overlap) break;
+      const angle = (attempt / 8) * Math.PI * 2;
+      placeX += Math.cos(angle) * 34;
+      placeY += Math.sin(angle) * 34;
+    }
+    return { x: placeX, y: placeY };
+  }
+
+  getPlacementPreview(type, customX = null, customY = null) {
+    const spec = STRUCTURE_CATALOG[type];
+    if (!spec) return null;
+    const check = this.canBuild(type);
+    const existingShelter = type === 'shelter' ? this.getShelter() : null;
+
+    if (type === 'shelter' && existingShelter) {
+      return {
+        type,
+        name: spec.upgradedName || spec.name,
+        x: existingShelter.x,
+        y: existingShelter.y,
+        radius: spec.radius,
+        protectionRadius: spec.safeRadius,
+        isUpgrade: true,
+        valid: check.ok,
+        reason: check.reason || ''
+      };
+    }
+
+    const spot = this._computePlacementSpot(type, customX, customY);
+    return {
+      type,
+      name: spec.name,
+      x: spot.x,
+      y: spot.y,
+      radius: spec.radius,
+      protectionRadius: spec.protectionRadius || spec.safeRadius || 0,
+      isUpgrade: false,
+      valid: check.ok,
+      reason: check.reason || ''
+    };
+  }
+
   buildStructure(type, customX = null, customY = null) {
     if (this.status !== 'playing') return { ok: false, reason: 'Game ended' };
     const check = this.canBuild(type);
     if (!check.ok) {
       this.addFloatingText(this.player.x, this.player.y - 26, check.reason, '#fca5a5');
+      this.addAlert(`Cannot build: ${check.reason}`, 'warning');
       return check;
     }
 
@@ -343,36 +410,7 @@ export class GameSimulation {
       return { ok: true, structure: shelter, upgraded: true };
     }
 
-    let placeX = customX;
-    let placeY = customY;
-
-    if (placeX === null || placeY === null) {
-      if (type === 'shelter') {
-        placeX = this.centerX;
-        placeY = this.centerY - 12;
-      } else {
-        const offset = 46;
-        placeX = this.player.x + this.player.facingX * offset;
-        placeY = this.player.y + this.player.facingY * offset;
-      }
-    }
-
-    // Clamp onto island dry ground
-    const norm = this.getIslandNormDist(placeX, placeY);
-    if (norm > 0.85) {
-      const scale = 0.85 / norm;
-      placeX = this.centerX + (placeX - this.centerX) * scale;
-      placeY = this.centerY + (placeY - this.centerY) * scale;
-    }
-
-    // Nudge slightly if overlapping another structure
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const overlap = this.structures.some((s) => dist(s.x, s.y, placeX, placeY) < 42);
-      if (!overlap) break;
-      const angle = (attempt / 8) * Math.PI * 2;
-      placeX += Math.cos(angle) * 34;
-      placeY += Math.sin(angle) * 34;
-    }
+    const { x: placeX, y: placeY } = this._computePlacementSpot(type, customX, customY);
 
     this._spendCost(check.cost);
     const structure = {
@@ -393,6 +431,7 @@ export class GameSimulation {
     this.player.buildAnimTimer = 0.45;
 
     this.addFloatingText(placeX, placeY - 28, `Built ${spec.name}!`, '#fde047');
+    this.addAlert(`Built ${spec.name}!`, 'success');
     this._emit('build', { type, upgraded: false });
     return { ok: true, structure };
   }
@@ -401,6 +440,7 @@ export class GameSimulation {
     if (this.status !== 'playing') return { ok: false, reason: 'Game ended' };
     if (this.inventory.wood < 1) {
       this.addFloatingText(this.player.x, this.player.y - 26, 'Need 1 Wood to repair', '#fca5a5');
+      this.addAlert('Need 1 Wood to repair structures.', 'warning');
       return { ok: false, reason: 'Need 1 Wood' };
     }
 

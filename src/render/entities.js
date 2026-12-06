@@ -122,6 +122,45 @@ function _drawFlotsamCrate(ctx, node, time) {
   ctx.restore();
 }
 
+export function drawPlacementPreview(ctx, preview, time) {
+  if (!preview) return;
+  ctx.save();
+  ctx.translate(preview.x, preview.y);
+
+  const color = preview.valid ? 'rgba(74, 222, 128, 0.88)' : 'rgba(248, 113, 113, 0.88)';
+  const fill = preview.valid ? 'rgba(74, 222, 128, 0.16)' : 'rgba(248, 113, 113, 0.16)';
+
+  if (preview.protectionRadius > 0) {
+    ctx.strokeStyle = preview.valid ? 'rgba(56, 189, 248, 0.45)' : 'rgba(248, 113, 113, 0.35)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, preview.protectionRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const pulse = 1 + Math.sin(time * 7) * 0.04;
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, preview.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = preview.valid ? preview.name : preview.reason;
+  ctx.fillText(label, 1, -preview.radius - 9);
+  ctx.fillStyle = preview.valid ? '#86efac' : '#fca5a5';
+  ctx.fillText(label, 0, -preview.radius - 10);
+
+  ctx.restore();
+}
+
 function _drawPalmTree(ctx, node, sim, time) {
   const windPush = sim.weather.windDirX * sim.weather.wind * 15;
   const sway = windPush + Math.sin(time * (2.4 + sim.weather.wind * 4) + node.x * 0.1) * (2.5 + sim.weather.wind * 7);
@@ -645,6 +684,45 @@ export function drawPlayerCharacter(ctx, sim, time) {
   ctx.beginPath();
   ctx.arc(3, 0, 5.5, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.restore();
+}
+
+export function drawPlacementPreview(ctx, preview, time) {
+  if (!preview) return;
+  ctx.save();
+  ctx.translate(preview.x, preview.y);
+
+  const color = preview.valid ? 'rgba(74, 222, 128, 0.88)' : 'rgba(248, 113, 113, 0.88)';
+  const fill = preview.valid ? 'rgba(74, 222, 128, 0.16)' : 'rgba(248, 113, 113, 0.16)';
+
+  if (preview.protectionRadius > 0) {
+    ctx.strokeStyle = preview.valid ? 'rgba(56, 189, 248, 0.45)' : 'rgba(248, 113, 113, 0.35)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, preview.protectionRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const pulse = 1 + Math.sin(time * 7) * 0.04;
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, preview.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = preview.valid ? preview.name : preview.reason;
+  ctx.fillText(label, 1, -preview.radius - 9);
+  ctx.fillStyle = preview.valid ? '#86efac' : '#fca5a5';
+  ctx.fillText(label, 0, -preview.radius - 10);
 
   ctx.restore();
 }

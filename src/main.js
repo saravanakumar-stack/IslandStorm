@@ -47,6 +47,7 @@ const invFood = document.getElementById('inv-food');
 const invWater = document.getElementById('inv-water');
 const shelterStatusEl = document.getElementById('shelter-status');
 const barShelter = document.getElementById('bar-shelter');
+const campDurabilityEl = document.getElementById('camp-durability');
 const tutorialBox = document.getElementById('tutorial-box');
 const tutorialText = document.getElementById('tutorial-text');
 const objectivesList = document.getElementById('objectives-list');
@@ -89,6 +90,9 @@ let outcomeShown = false;
 let paused = false;
 let autoSaveTimer = 0;
 let transitionTimer = null;
+let previewType = null;
+let previewX = null;
+let previewY = null;
 
 const input = new InputController({
   isGameplayActive: () => gameScreen.classList.contains('active'),
@@ -365,6 +369,17 @@ function updateHud() {
   invFood.textContent = sim.inventory.food;
   invWater.textContent = sim.inventory.water;
 
+  if (sim.structures.length === 0) {
+    campDurabilityEl.textContent = 'Defenses: 0 standing';
+  } else {
+    const damagedCount = sim.structures.filter((s) => s.hp < s.maxHp * 0.75).length;
+    const avgPct = Math.round(
+      (sim.structures.reduce((acc, s) => acc + s.hp / s.maxHp, 0) / sim.structures.length) * 100
+    );
+    campDurabilityEl.textContent = damagedCount > 0
+      ? `Structures: ${avgPct}% avg (${damagedCount} need repair)`
+      : `Structures: ${sim.structures.length} standing (${avgPct}%)`;
+  }
   const shelter = sim.getShelter();
   if (!shelter) {
     shelterStatusEl.textContent = 'No shelter built yet';
@@ -427,7 +442,9 @@ function updateHud() {
     : 'Unlocked in Level 3';
 
   const hasDamaged = sim.structures.some((s) => s.hp < s.maxHp);
+  const needsUrgentRepair = sim.structures.some((s) => s.hp < s.maxHp * 0.6);
   btnRepair.disabled = !hasDamaged || sim.inventory.wood < 1;
+  btnRepair.classList.toggle('urgent', needsUrgentRepair && sim.inventory.wood >= 1);
   btnEat.disabled = sim.inventory.food <= 0;
   btnDrink.disabled = sim.inventory.water <= 0;
 
@@ -457,10 +474,10 @@ function gameLoop(now) {
         persistActiveRun();
       }
       audio.updateStormAmbience(sim.weather.wind, sim.weather.rain, sim.status === 'playing');
-      renderer.render(sim, dt);
+      renderer.render(sim, dt, { previewType, previewX, previewY });
       updateHud();
     } else {
-      renderer.render(sim, 0);
+      renderer.render(sim, 0, null);
     }
   }
 
@@ -512,13 +529,47 @@ btnMute.addEventListener('click', () => {
   updateMuteButton();
 });
 
+function triggerActionBtnFeedback(btn, ok) {
+  const cls = ok ? 'crafted-pop' : 'shake-warn';
+  btn.classList.remove('crafted-pop', 'shake-warn');
+  void btn.offsetWidth;
+  btn.classList.add(cls);
+}
+
+function tryBuild(type, btn) {
+  if (!sim) return;
+  const res = sim.buildStructure(type, previewType === type ? previewX : null, previewType === type ? previewY : null);
+  if (btn) triggerActionBtnFeedback(btn, res.ok);
+  if (res.ok) {
+    previewType = null;
+    previewX = null;
+    previewY = null;
+  }
+}
+
 btnEat.addEventListener('click', () => sim && sim.consumeFood());
 btnDrink.addEventListener('click', () => sim && sim.consumeWater());
-btnShelter.addEventListener('click', () => sim && sim.buildStructure('shelter'));
-btnBarricade.addEventListener('click', () => sim && sim.buildStructure('barricade'));
-btnBreakwater.addEventListener('click', () => sim && sim.buildStructure('breakwater'));
-btnRod.addEventListener('click', () => sim && sim.buildStructure('lightning_rod'));
-btnRepair.addEventListener('click', () => sim && sim.repairNearest());
+btnShelter.addEventListener('click', () => tryBuild('shelter', btnShelter));
+btnBarricade.addEventListener('click', () => tryBuild('barricade', btnBarricade));
+btnBreakwater.addEventListener('click', () => tryBuild('breakwater', btnBreakwater));
+btnRod.addEventListener('click', () => tryBuild('lightning_rod', btnRod));
+btnRepair.addEventListener('click', () => {
+  if (!sim) return;
+  const res = sim.repairNearest();
+  triggerActionBtnFeedback(btnRepair, res.ok);
+});
+
+for (const btn of [btnShelter, btnBarricade, btnBreakwater, btnRod]) {
+  const sType = btn.getAttribute('data-structure');
+  btn.addEventListener('pointerenter', () => {
+    previewType = sType;
+    previewX = null;
+    previewY = null;
+  });
+  btn.addEventListener('pointerleave', () => {
+    if (previewType === sType) previewType = null;
+  });
+}
 
 btnGather.addEventListener('pointerdown', () => input.setGatherHeld(true));
 canvas.addEventListener('pointerdown', (e) => {
