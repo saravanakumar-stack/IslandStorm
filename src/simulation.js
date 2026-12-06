@@ -682,10 +682,21 @@ export class GameSimulation {
           const dmg = this.player.inShelter ? (shelter?.upgraded ? 3 : 6) : 14;
           this._damagePlayer(dmg, 'Debris');
         }
-        for (const s of [...this.structures]) {
-          if (dist(s.x, s.y, h.x, h.y) <= h.radius + s.radius * 0.5) {
-            const barricaded = s.type === 'shelter' && this._countActiveBarricadesNear(s.x, s.y) > 0;
-            this._damageStructure(s, barricaded ? 6 : 14, 'flying debris');
+        // Barricades intercept incoming debris near camp; otherwise hit closest exposed structure
+        const interceptBarricade = this.structures.find(
+          (s) =>
+            s.type === 'barricade' &&
+            s.hp > 0 &&
+            dist(s.x, s.y, h.x, h.y) <= STRUCTURE_CATALOG.barricade.protectionRadius
+        );
+        if (interceptBarricade) {
+          this._damageStructure(interceptBarricade, 6, 'flying debris');
+        } else {
+          const hitStruct = this.structures.find(
+            (s) => s.hp > 0 && dist(s.x, s.y, h.x, h.y) <= h.radius + s.radius * 0.5
+          );
+          if (hitStruct) {
+            this._damageStructure(hitStruct, 14, 'flying debris');
           }
         }
       } else if (h.kind === 'lightning') {
