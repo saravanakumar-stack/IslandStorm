@@ -318,6 +318,19 @@ body {
   font-size: 12px;
 }
 
+.volume-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+#volume-slider {
+  width: 66px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .hud-left, .hud-right {
   position: absolute;
   top: 72px;

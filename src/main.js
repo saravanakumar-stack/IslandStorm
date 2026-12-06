@@ -6,7 +6,8 @@ import { CanvasRenderer } from './renderer.js';
 import { InputController } from './input.js';
 
 const saveManager = new SaveManager();
-const audio = new AudioManager(saveManager.data.muted);
+const audio = new AudioManager(saveManager.data.muted, saveManager.data.volume);
+audio.attachAutoplayUnlock();
 
 const menuScreen = document.getElementById('menu-screen');
 const gameScreen = document.getElementById('game-screen');
@@ -27,6 +28,7 @@ const hudWeatherPhase = document.getElementById('hud-weather-phase');
 const hudTimer = document.getElementById('hud-timer');
 const hudStormProgress = document.getElementById('hud-storm-progress');
 const btnPause = document.getElementById('btn-pause');
+const volumeSlider = document.getElementById('volume-slider');
 const btnMute = document.getElementById('btn-mute');
 const btnBackMenu = document.getElementById('btn-back-menu');
 const pauseModal = document.getElementById('pause-modal');
@@ -192,6 +194,7 @@ function togglePause(forceState = null) {
   paused = forceState === null ? !paused : Boolean(forceState);
   pauseModal.classList.toggle('hidden', !paused);
   btnPause.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  audio.setMusicPaused(paused);
   if (paused) {
     persistActiveRun();
     input.reset();
@@ -207,6 +210,7 @@ function showMenu() {
   persistActiveRun();
   paused = false;
   pauseModal.classList.add('hidden');
+  audio.stopMusic();
   audio.updateStormAmbience(0, 0, false);
   outcomeModal.classList.add('hidden');
   gameScreen.classList.remove('active');
@@ -217,7 +221,8 @@ function showMenu() {
 function createSimCallbacks() {
   return {
     gather: ({ resource }) => audio.playGather(resource),
-    build: () => audio.playBuild(),
+    consume: ({ resource }) => audio.playConsume(resource),
+    build: ({ upgraded }) => audio.playBuild(upgraded),
     repair: () => audio.playRepair(),
     damage: () => audio.playDamage(),
     thunder: () => audio.playThunder(),
@@ -256,6 +261,7 @@ function startLevel(levelId, snapshot = null) {
   input.reset();
 
   audio.startAmbient();
+  audio.startMusic(cfg.id);
   updateMuteButton();
 
   sim = snapshot
@@ -325,6 +331,7 @@ function showVictoryModal(stats, result, isEpic) {
 function handleDefeat(reason) {
   if (outcomeShown) return;
   saveManager.clearActiveRun();
+  audio.playDefeat();
   outcomeShown = true;
   outcomeCard.classList.remove('epic-victory');
   outcomeBadge.textContent = 'SURVIVAL FAILED';
@@ -486,6 +493,9 @@ function gameLoop(now) {
 
 function updateMuteButton() {
   btnMute.textContent = audio.muted ? '🔇 Muted' : '🔊 Sound';
+  if (volumeSlider) {
+    volumeSlider.value = String(Math.round(audio.volume * 100));
+  }
 }
 
 // Event bindings
@@ -526,6 +536,17 @@ btnRetryLevel.addEventListener('click', () => sim && startLevel(sim.levelId));
 btnMute.addEventListener('click', () => {
   audio.setMuted(!audio.muted);
   saveManager.setMuted(audio.muted);
+  updateMuteButton();
+});
+
+volumeSlider.addEventListener('input', () => {
+  const vol = Number(volumeSlider.value) / 100;
+  audio.setVolume(vol);
+  if (vol > 0 && audio.muted) {
+    audio.setMuted(false);
+    saveManager.setMuted(false);
+  }
+  saveManager.setVolume(vol);
   updateMuteButton();
 });
 

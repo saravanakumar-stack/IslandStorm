@@ -27,6 +27,7 @@ export function defaultSaveData() {
     unlockedLevel: 1,
     testModeUnlockAll: false,
     muted: false,
+    volume: 0.7,
     levels: {
       1: { completed: false, bestTime: null, stars: 0, bestHealth: 0 },
       2: { completed: false, bestTime: null, stars: 0, bestHealth: 0 },
@@ -67,6 +68,7 @@ export class SaveManager {
         unlockedLevel: Math.min(3, Math.max(1, Number(parsed.unlockedLevel || 1))),
         testModeUnlockAll: Boolean(parsed.testModeUnlockAll),
         muted: Boolean(parsed.muted),
+        volume: parsed.volume === undefined ? 0.7 : Math.min(1, Math.max(0, Number(parsed.volume))),
         levels: {
           1: { ...fallback.levels[1], ...(parsed.levels?.[1] || {}) },
           2: { ...fallback.levels[2], ...(parsed.levels?.[2] || {}) },
@@ -100,6 +102,12 @@ export class SaveManager {
 
   setMuted(muted) {
     this.data.muted = Boolean(muted);
+    this.save();
+  }
+
+  setVolume(volume) {
+    const clamped = Math.min(1, Math.max(0, Number(volume)));
+    this.data.volume = Number.isFinite(clamped) ? clamped : 0.7;
     this.save();
   }
 
